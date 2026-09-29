@@ -608,5 +608,10 @@
             <artifactId>steamworks4j-server</artifactId>
             <version>${steamworks4j-server.version}</version>
         </dependency>
+        <dependency>
+            <groupId>com.code-disaster.steamworks4j</groupId>
+            <artifactId>steamworks4j-lwjgl3</artifactId>
+            <version>${steamworks4j.version}</version>
+        </dependency>
     </dependencies>
 </project>
