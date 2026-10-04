@@ -1,10 +1,10 @@
-package org.houseofcards.engine
+package org.houseofcards.engine.gl
 
 import org.lwjgl.opengl.GL15.*
 import org.lwjgl.opengl.GL45.*
 import java.nio.ByteBuffer
 
-class Buffer : AutoCloseable {
+class GlBuffer : AutoCloseable {
 
     enum class Usage(val value: Int) {
         StreamDraw(GL_STREAM_DRAW),
@@ -52,6 +52,6 @@ class Buffer : AutoCloseable {
     }
 }
 
-fun buffer(block: Buffer.() -> Unit): Buffer {
-    return Buffer().apply(block)
+fun buffer(block: GlBuffer.() -> Unit = {}): GlBuffer {
+    return GlBuffer().apply(block)
 }

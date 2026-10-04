@@ -1,9 +1,9 @@
-package org.houseofcards.engine
+package org.houseofcards.engine.gl
 
 import org.lwjgl.opengl.GL20.*
 import org.lwjgl.opengl.GL43.*
 
-class Shader(type: Type) : AutoCloseable {
+class GlShader(type: Type) : AutoCloseable {
 
     enum class Type(val value: Int) {
         Compute(GL_COMPUTE_SHADER),
@@ -22,9 +22,20 @@ class Shader(type: Type) : AutoCloseable {
 
     fun compile() {
         glCompileShader(handle)
+
+        val status = IntArray(1)
+        glGetShaderiv(handle, GL_COMPILE_STATUS, status)
+        if (status[0] != GL_TRUE) {
+            val message = glGetShaderInfoLog(handle)
+            error(message)
+        }
     }
 
     override fun close() {
         glDeleteShader(handle)
     }
+}
+
+fun shader(type: GlShader.Type, block: GlShader.() -> Unit = {}): GlShader {
+    return GlShader(type).apply(block)
 }

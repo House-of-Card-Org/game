@@ -2,21 +2,25 @@ package org.houseofcards
 
 import com.codedisaster.steamworks.SteamAPI
 import com.codedisaster.steamworks.SteamLibraryLoaderLwjgl3
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import org.houseofcards.engine.*
-import org.joml.*
+import org.houseofcards.engine.gl.*
+import org.joml.Matrix4f
+import org.joml.Vector2f
+import org.joml.Vector3f
+import org.joml.Vector4f
 import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.opengl.GL45.*
 import org.lwjgl.system.MemoryUtil.NULL
+import java.lang.ClassLoader.getSystemResourceAsStream
 import java.nio.ByteBuffer
+import java.nio.channels.Channels
 
 data class Vertex(
-    val position: Vector3fc,
-    val normal: Vector3fc,
-    val color: Vector4fc,
-    val coords: Vector2fc,
+    val position: Vector3f,
+    val normal: Vector3f,
+    val color: Vector4f,
+    val coords: Vector2f,
 ) {
     companion object {
         const val SIZE_BYTES = (3 + 3 + 4 + 2) * Float.SIZE_BYTES
@@ -36,15 +40,7 @@ fun ByteBuffer.put(vertex: Vertex): ByteBuffer {
     return this
 }
 
-@Serializable
-data class Foo(
-    val bar: String,
-)
-
 fun main() {
-    val foo = Foo("bar")
-    val json = Json.encodeToString(foo)
-
     SteamAPI.loadLibraries(SteamLibraryLoaderLwjgl3())
 
     if (SteamAPI.init()) {
@@ -100,23 +96,65 @@ fun main() {
         .apply { elements.forEach(::putShort) }
         .flip()
 
-    lateinit var primaryProgram: Program
-    lateinit var primaryVertexArray: VertexArray
-    lateinit var primaryVertexBuffer: Buffer
-    lateinit var primaryElementBuffer: Buffer
+    lateinit var primaryProgram: GlProgram
+    lateinit var primaryVertexArray: GlVertexArray
+    lateinit var primaryVertexBuffer: GlBuffer
+    lateinit var primaryElementBuffer: GlBuffer
 
-    val engine = Engine(
-        onStart = { engine ->
-            engine.window(800, 600, "Hello world!") {
+    lateinit var window: Window
+
+    var windowWidth = 0
+    var windowHeight = 0
+
+    lateinit var font: FontContext
+
+    val engine = engine {
+        onStart { engine ->
+            window = engine.window(800, 600, "Hello world!") {
                 setSwapInterval(1)
                 createCapabilities()
 
                 glViewport(0, 0, 800, 600)
+
+                windowWidth = 800
+                windowHeight = 600
+
                 setSizeCallback { width, height ->
                     glViewport(0, 0, width, height)
+
+                    windowWidth = width
+                    windowHeight = height
                 }
 
                 show()
+            }
+
+            font = FontContext().apply {
+                val stream = getSystemResourceAsStream("font/gothic3.ttf")
+                requireNotNull(stream)
+                val channel = Channels.newChannel(stream)
+                requireNotNull(channel)
+
+                val chunk = BufferUtils.createByteBuffer(8192)
+                val bytes = mutableListOf<Byte>()
+
+                while (true) {
+                    val read = channel.read(chunk)
+                    if (read < 0) break
+                    if (read == 0) continue
+                    chunk.flip()
+
+                    while (chunk.hasRemaining())
+                        bytes.add(chunk.get())
+                    chunk.clear()
+                }
+
+                val data = BufferUtils
+                    .createByteBuffer(bytes.size)
+                    .put(bytes.toByteArray())
+                    .flip()
+
+                load(data, 24)
             }
 
             glEnable(GL_DEBUG_OUTPUT)
@@ -125,9 +163,11 @@ fun main() {
             glClearColor(0.05f, 0.05f, 0.05f, 1.0f)
 
             primaryProgram = program {
-                attach(Shader.Type.Vertex) {
+                attach(GlShader.Type.Vertex) {
                     val string = """
                         #version 460 core
+                        
+                        uniform mat4 u_projection = mat4(1.0);
                         
                         layout (location = 0) in vec3 i_position;
                         layout (location = 1) in vec3 i_normal;
@@ -139,7 +179,7 @@ fun main() {
                         layout (location = 2) out vec2 o_coords;
                         
                         void main() {
-                            gl_Position = vec4(i_position, 1.0);
+                            gl_Position = u_projection * vec4(i_position, 1.0);
                             
                             o_normal = i_normal;
                             o_color = i_color;
@@ -151,7 +191,7 @@ fun main() {
                     compile()
                 }
 
-                attach(Shader.Type.Fragment) {
+                attach(GlShader.Type.Fragment) {
                     val string = """
                         #version 460 core
                         
@@ -175,11 +215,11 @@ fun main() {
             }
 
             primaryVertexBuffer = buffer {
-                data(vertexData, Buffer.Usage.StaticDraw)
+                data(vertexData, GlBuffer.Usage.StaticDraw)
             }
 
             primaryElementBuffer = buffer {
-                data(elementData, Buffer.Usage.StaticDraw)
+                data(elementData, GlBuffer.Usage.StaticDraw)
             }
 
             primaryVertexArray = vertexArray {
@@ -202,23 +242,40 @@ fun main() {
 
                 elements(primaryElementBuffer)
             }
-        },
-        onFrame = { engine ->
-            println(engine.frequency)
+        }
 
+        onStop {
+            primaryProgram.close()
+            primaryVertexArray.close()
+            primaryVertexBuffer.close()
+            primaryElementBuffer.close()
+
+            font.close()
+        }
+
+        val background = layer {
+            glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
+        }
+
+        val scene = layer {
             glEnable(GL_BLEND)
+            glEnable(GL_DEPTH_TEST)
+            glEnable(GL_CULL_FACE)
+
             glBlendEquation(GL_FUNC_ADD)
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
-            glEnable(GL_DEPTH_TEST)
-
-            glEnable(GL_CULL_FACE)
             glCullFace(GL_BACK)
             glFrontFace(GL_CW)
 
-            glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
-
             primaryProgram.bind {
+                val a = windowWidth.toFloat() / windowHeight.toFloat()
+
+                val projection = Matrix4f()
+                projection.ortho2D(-a, a, -1.0f, 1.0f)
+
+                primaryProgram.uniform("u_projection", false, projection)
+
                 primaryVertexArray.bind {
                     glDrawElements(
                         GL_TRIANGLES,
@@ -228,14 +285,51 @@ fun main() {
                     )
                 }
             }
-        },
-        onStop = {
-            primaryProgram.close()
-            primaryVertexArray.close()
-            primaryVertexBuffer.close()
-            primaryElementBuffer.close()
+
+            glDisable(GL_BLEND)
+            glDisable(GL_DEPTH_TEST)
+            glDisable(GL_CULL_FACE)
         }
-    )
+
+        val ui = layer { engine ->
+            glEnable(GL_BLEND)
+
+            glBlendEquation(GL_FUNC_ADD)
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+
+            font.draw(
+                windowWidth,
+                windowHeight,
+                "Hello World!",
+                0.0f,
+                0.0f,
+                1.0f,
+            )
+
+            font.draw(
+                windowWidth,
+                windowHeight,
+                "FPS: ${engine.frequency}",
+                0.0f,
+                windowHeight - 32.0f,
+                1.0f,
+            )
+
+            glDisable(GL_BLEND)
+        }
+
+        onFrame {
+            if (window.isKeyPress("u")) {
+                if (active(ui))
+                    disable(ui)
+                else
+                    enable(ui)
+            }
+        }
+
+        enable(background)
+        enable(scene)
+    }
 
     engine.use(Engine::run)
 }
