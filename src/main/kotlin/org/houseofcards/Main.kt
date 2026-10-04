@@ -2,15 +2,15 @@ package org.houseofcards
 
 import com.codedisaster.steamworks.SteamAPI
 import com.codedisaster.steamworks.SteamLibraryLoaderLwjgl3
-import org.houseofcards.engine.Engine
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import org.houseofcards.engine.*
 import org.joml.*
+import org.lwjgl.BufferUtils
 import org.lwjgl.opengl.GL11.*
-import org.lwjgl.opengl.GL30.glBindVertexArray
-import org.lwjgl.opengl.GL30.glDeleteVertexArrays
 import org.lwjgl.opengl.GL45.*
 import org.lwjgl.system.MemoryUtil.NULL
 import java.nio.ByteBuffer
-import java.nio.ByteOrder
 
 data class Vertex(
     val position: Vector3fc,
@@ -20,28 +20,12 @@ data class Vertex(
 ) {
     companion object {
         const val SIZE_BYTES = (3 + 3 + 4 + 2) * Float.SIZE_BYTES
+
+        const val OFFSET_POSITION = 0
+        const val OFFSET_NORMAL = 3 * Float.SIZE_BYTES
+        const val OFFSET_COLOR = (3 + 3) * Float.SIZE_BYTES
+        const val OFFSET_COORDS = (3 + 3 + 4) * Float.SIZE_BYTES
     }
-}
-
-fun ByteBuffer.put(v: Vector2fc): ByteBuffer {
-    putFloat(v.x())
-    putFloat(v.y())
-    return this
-}
-
-fun ByteBuffer.put(v: Vector3fc): ByteBuffer {
-    putFloat(v.x())
-    putFloat(v.y())
-    putFloat(v.z())
-    return this
-}
-
-fun ByteBuffer.put(v: Vector4fc): ByteBuffer {
-    putFloat(v.x())
-    putFloat(v.y())
-    putFloat(v.z())
-    putFloat(v.w())
-    return this
 }
 
 fun ByteBuffer.put(vertex: Vertex): ByteBuffer {
@@ -52,18 +36,26 @@ fun ByteBuffer.put(vertex: Vertex): ByteBuffer {
     return this
 }
 
+@Serializable
+data class Foo(
+    val bar: String,
+)
+
 fun main() {
+    val foo = Foo("bar")
+    val json = Json.encodeToString(foo)
+
     SteamAPI.loadLibraries(SteamLibraryLoaderLwjgl3())
 
-    require(SteamAPI.init())
+    if (SteamAPI.init()) {
+        if (SteamAPI.restartAppIfNecessary(480)) {
+            println("Steam requested app to restart.")
+            return
+        }
 
-    if (SteamAPI.restartAppIfNecessary(480)) {
-        println("Steam requested app to restart.")
-        return
-    }
-
-    if (SteamAPI.isSteamRunning()) {
-        println("This app is running with Steam!")
+        if (SteamAPI.isSteamRunning()) {
+            println("This app is running with Steam!")
+        }
     }
 
     val vertices = listOf(
@@ -93,152 +85,155 @@ fun main() {
         ),
     )
 
-    val indices = listOf<Short>(
+    val elements = listOf<Short>(
         0, 1, 2,
         2, 3, 0,
     )
 
-    val vertexBuffer = ByteBuffer
-        .allocateDirect(vertices.size * Vertex.SIZE_BYTES)
-        .order(ByteOrder.nativeOrder())
-    for (vertex in vertices) {
-        vertexBuffer.put(vertex)
-    }
-    vertexBuffer.flip()
+    val vertexData = BufferUtils
+        .createByteBuffer(vertices.size * Vertex.SIZE_BYTES)
+        .apply { vertices.forEach(::put) }
+        .flip()
 
-    val indexBuffer = ByteBuffer
-        .allocateDirect(indices.size * Int.SIZE_BYTES)
-        .order(ByteOrder.nativeOrder())
-    for (index in indices) {
-        indexBuffer.putShort(index)
-    }
-    indexBuffer.flip()
+    val elementData = BufferUtils
+        .createByteBuffer(elements.size * Short.SIZE_BYTES)
+        .apply { elements.forEach(::putShort) }
+        .flip()
 
-    val vertexShaderSource = """
-        #version 460 core
-        
-        layout (location = 0) in vec3 i_position;
-        layout (location = 1) in vec3 i_normal;
-        layout (location = 2) in vec4 i_color;
-        layout (location = 3) in vec2 i_coords;
-        
-        layout (location = 0) out vec3 o_normal;
-        layout (location = 1) out vec4 o_color;
-        layout (location = 2) out vec2 o_coords;
-        
-        void main() {
-            gl_Position = vec4(i_position, 1.0);
-            
-            o_normal = i_normal;
-            o_color = i_color;
-            o_coords = i_coords;
-        }
-    """.trimIndent()
-
-    val fragmentShaderSource = """
-        #version 460 core
-        
-        layout (location = 0) in vec3 i_normal;
-        layout (location = 1) in vec4 i_color;
-        layout (location = 2) in vec2 i_coords;
-
-        layout (location = 0) out vec4 o_color;
-        
-        void main() {
-            o_color = i_color;
-        }
-    """.trimIndent()
-
-    val arrays = IntArray(1) { 0 }
-    val buffers = IntArray(2) { 0 }
-
-    var program = 0
+    lateinit var primaryProgram: Program
+    lateinit var primaryVertexArray: VertexArray
+    lateinit var primaryVertexBuffer: Buffer
+    lateinit var primaryElementBuffer: Buffer
 
     val engine = Engine(
         onStart = { engine ->
-            val window = engine.window(800, 600, "Hello world!")
+            engine.window(800, 600, "Hello world!") {
+                setSwapInterval(1)
+                createCapabilities()
 
-            window.setSwapInterval(1)
-            window.createCapabilities()
+                glViewport(0, 0, 800, 600)
+                setSizeCallback { width, height ->
+                    glViewport(0, 0, width, height)
+                }
 
-            glViewport(0, 0, 800, 600)
-            window.setSizeCallback { width, height ->
-                glViewport(0, 0, width, height)
+                show()
             }
-
-            window.show()
 
             glEnable(GL_DEBUG_OUTPUT)
             glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS)
 
-            glEnable(GL_BLEND)
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-
-            glEnable(GL_DEPTH_TEST)
-
             glClearColor(0.05f, 0.05f, 0.05f, 1.0f)
 
-            glCreateVertexArrays(arrays)
+            primaryProgram = program {
+                attach(Shader.Type.Vertex) {
+                    val string = """
+                        #version 460 core
+                        
+                        layout (location = 0) in vec3 i_position;
+                        layout (location = 1) in vec3 i_normal;
+                        layout (location = 2) in vec4 i_color;
+                        layout (location = 3) in vec2 i_coords;
+                        
+                        layout (location = 0) out vec3 o_normal;
+                        layout (location = 1) out vec4 o_color;
+                        layout (location = 2) out vec2 o_coords;
+                        
+                        void main() {
+                            gl_Position = vec4(i_position, 1.0);
+                            
+                            o_normal = i_normal;
+                            o_color = i_color;
+                            o_coords = i_coords;
+                        }
+                    """.trimIndent()
 
-            glEnableVertexArrayAttrib(arrays[0], 0)
-            glEnableVertexArrayAttrib(arrays[0], 1)
-            glEnableVertexArrayAttrib(arrays[0], 2)
-            glEnableVertexArrayAttrib(arrays[0], 3)
+                    source(string)
+                    compile()
+                }
 
-            glVertexArrayAttribBinding(arrays[0], 0, 0)
-            glVertexArrayAttribBinding(arrays[0], 1, 0)
-            glVertexArrayAttribBinding(arrays[0], 2, 0)
-            glVertexArrayAttribBinding(arrays[0], 3, 0)
+                attach(Shader.Type.Fragment) {
+                    val string = """
+                        #version 460 core
+                        
+                        layout (location = 0) in vec3 i_normal;
+                        layout (location = 1) in vec4 i_color;
+                        layout (location = 2) in vec2 i_coords;
+                
+                        layout (location = 0) out vec4 o_color;
+                        
+                        void main() {
+                            o_color = i_color;
+                        }
+                    """.trimIndent()
 
-            glVertexArrayAttribFormat(arrays[0], 0, 3, GL_FLOAT, false, 0)
-            glVertexArrayAttribFormat(arrays[0], 1, 3, GL_FLOAT, false, 3 * Float.SIZE_BYTES)
-            glVertexArrayAttribFormat(arrays[0], 2, 4, GL_FLOAT, false, 6 * Float.SIZE_BYTES)
-            glVertexArrayAttribFormat(arrays[0], 3, 2, GL_FLOAT, false, 10 * Float.SIZE_BYTES)
+                    source(string)
+                    compile()
+                }
 
-            glCreateBuffers(buffers)
+                link()
+                validate()
+            }
 
-            glNamedBufferData(buffers[0], vertexBuffer, GL_STATIC_DRAW)
-            glVertexArrayVertexBuffer(arrays[0], 0, buffers[0], 0, Vertex.SIZE_BYTES)
+            primaryVertexBuffer = buffer {
+                data(vertexData, Buffer.Usage.StaticDraw)
+            }
 
-            glNamedBufferData(buffers[1], indexBuffer, GL_STATIC_DRAW)
-            glVertexArrayElementBuffer(arrays[0], buffers[1])
+            primaryElementBuffer = buffer {
+                data(elementData, Buffer.Usage.StaticDraw)
+            }
 
-            program = glCreateProgram()
+            primaryVertexArray = vertexArray {
+                enable(0)
+                enable(1)
+                enable(2)
+                enable(3)
 
-            val vertexShader = glCreateShader(GL_VERTEX_SHADER)
-            glShaderSource(vertexShader, vertexShaderSource)
-            glCompileShader(vertexShader)
-            glAttachShader(program, vertexShader)
+                binding(0, 0)
+                binding(1, 0)
+                binding(2, 0)
+                binding(3, 0)
 
-            val fragmentShader = glCreateShader(GL_FRAGMENT_SHADER)
-            glShaderSource(fragmentShader, fragmentShaderSource)
-            glCompileShader(fragmentShader)
-            glAttachShader(program, fragmentShader)
+                format(0, 3, GL_FLOAT, false, Vertex.OFFSET_POSITION)
+                format(1, 3, GL_FLOAT, false, Vertex.OFFSET_NORMAL)
+                format(2, 4, GL_FLOAT, false, Vertex.OFFSET_COLOR)
+                format(3, 2, GL_FLOAT, false, Vertex.OFFSET_COORDS)
 
-            glLinkProgram(program)
-            glValidateProgram(program)
+                vertices(0, primaryVertexBuffer, 0, Vertex.SIZE_BYTES)
 
-            glDeleteShader(vertexShader)
-            glDeleteShader(fragmentShader)
+                elements(primaryElementBuffer)
+            }
         },
         onFrame = { engine ->
             println(engine.frequency)
 
+            glEnable(GL_BLEND)
+            glBlendEquation(GL_FUNC_ADD)
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+
+            glEnable(GL_DEPTH_TEST)
+
+            glEnable(GL_CULL_FACE)
+            glCullFace(GL_BACK)
+            glFrontFace(GL_CW)
+
             glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
 
-            glUseProgram(program)
-
-            glBindVertexArray(arrays[0])
-            glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_SHORT, NULL)
-            glBindVertexArray(0)
-
-            glUseProgram(0)
+            primaryProgram.bind {
+                primaryVertexArray.bind {
+                    glDrawElements(
+                        GL_TRIANGLES,
+                        elements.size,
+                        GL_UNSIGNED_SHORT,
+                        NULL,
+                    )
+                }
+            }
         },
         onStop = {
-            glDeleteProgram(program)
-
-            glDeleteBuffers(buffers)
-            glDeleteVertexArrays(arrays)
+            primaryProgram.close()
+            primaryVertexArray.close()
+            primaryVertexBuffer.close()
+            primaryElementBuffer.close()
         }
     )
 

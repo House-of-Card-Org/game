@@ -29,10 +29,10 @@ class Engine(
         require(glfwInit())
     }
 
-    fun window(width: Int, height: Int, title: String): Window {
+    fun window(width: Int, height: Int, title: String, block: Window.() -> Unit): Window {
         val window = Window(width, height, title)
         windows += window
-        return window
+        return window.apply(block)
     }
 
     override fun run() {
