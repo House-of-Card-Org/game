@@ -9,7 +9,7 @@ class Window : AutoCloseable {
 
     private val window: Long
 
-    private class Key(
+    private data class Key(
         var now: Boolean,
         var pre: Boolean,
     )
@@ -151,9 +151,13 @@ class Window : AutoCloseable {
         glfwWindowHint(GLFW_CONTEXT_CREATION_API, GLFW_NATIVE_CONTEXT_API)
         glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_API)
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE)
+        glfwWindowHint(GLFW_SAMPLES, 4)
+        glfwWindowHint(GLFW_SCALE_FRAMEBUFFER, GLFW_FALSE)
 
         window = glfwCreateWindow(width, height, title, NULL, NULL)
         require(window != NULL)
+
+        glfwSetInputMode(window, GLFW_STICKY_KEYS, GLFW_TRUE)
 
         for (key in GLFW_KEY_SPACE..GLFW_KEY_LAST) {
             if (key !in valid)
@@ -168,8 +172,13 @@ class Window : AutoCloseable {
 
             val state = glfwGetKey(window, key)
 
-            keys[key] = Key(state == GLFW_PRESS, false)
+            keys[key] = Key(state != GLFW_RELEASE, false)
         }
+
+        names["left"] = GLFW_KEY_LEFT
+        names["right"] = GLFW_KEY_RIGHT
+        names["up"] = GLFW_KEY_UP
+        names["down"] = GLFW_KEY_DOWN
     }
 
     fun setSwapInterval(interval: Int) {
@@ -203,7 +212,7 @@ class Window : AutoCloseable {
             val state = glfwGetKey(window, key)
 
             entry.pre = entry.now
-            entry.now = state == GLFW_PRESS
+            entry.now = state != GLFW_RELEASE
         }
     }
 

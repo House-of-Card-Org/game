@@ -20,7 +20,7 @@ class Engine : AutoCloseable, Runnable {
     private val layers = mutableListOf<Layer>()
 
     private val windows = mutableListOf<Window>()
-    private val slot = (1.0 / 50.0).toDuration(DurationUnit.SECONDS)
+    private val slot = (1.0 / 60.0).toDuration(DurationUnit.SECONDS)
 
     var frame: Instant? = null
         private set
@@ -108,8 +108,6 @@ class Engine : AutoCloseable, Runnable {
         }
         frame = now
 
-        glfwPollEvents()
-
         for (window in windows)
             window.pollKeys()
 
@@ -118,6 +116,9 @@ class Engine : AutoCloseable, Runnable {
         for (layer in layers)
             if (layer.active)
                 also(layer.block)
+
+        for (window in windows)
+            window.swapBuffers()
 
         while (true) {
             val end = Clock.System.now()
@@ -128,16 +129,17 @@ class Engine : AutoCloseable, Runnable {
 
             glfwPollEvents()
 
+            var shouldClose = true
+            for (window in windows)
+                shouldClose = shouldClose and window.shouldClose()
+
+            if (shouldClose)
+                return true
+
             Thread.onSpinWait()
         }
 
-        var shouldClose = true
-        for (window in windows) {
-            shouldClose = shouldClose and window.shouldClose()
-            window.swapBuffers()
-        }
-
-        return shouldClose
+        return false
     }
 
     override fun close() {

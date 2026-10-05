@@ -12,26 +12,37 @@ import org.lwjgl.system.MemoryStack
 import org.lwjgl.system.MemoryUtil.NULL
 import org.lwjgl.util.freetype.FT_Face
 import org.lwjgl.util.freetype.FreeType.*
+import java.io.InputStream
+import java.lang.ClassLoader.getSystemResourceAsStream
 import java.nio.ByteBuffer
+import java.nio.channels.Channels
 import kotlin.math.ceil
 import kotlin.math.sqrt
 
-class FontContext : AutoCloseable {
+class Font(
+    data: ByteBuffer,
+    fontSize: Int,
+    faceIndex: Long = 0L,
+) : AutoCloseable {
 
     companion object {
-        private const val MIN_CP = 0x00
-        private const val MAX_CP = 0xFF
-        private const val CP_RANGE = MAX_CP - MIN_CP + 1
-        private val TILE_COUNT_ROOT = ceil(sqrt(CP_RANGE.toFloat())).toInt()
-        private val TILE_DELTA = 1.0f / TILE_COUNT_ROOT
+        private const val MIN_CP = 0x0000
+        private const val MAX_CP = 0xFFFF
     }
 
-    private data class Rect(
+    data class Rect(
         val left: Float,
         val top: Float,
         val right: Float,
         val bottom: Float,
-    )
+    ) {
+
+        val width
+            get() = right - left
+
+        val height
+            get() = bottom - top
+    }
 
     private data class CharData(
         val texture: Rect,
@@ -55,14 +66,11 @@ class FontContext : AutoCloseable {
         return this
     }
 
-    private val library: Long
+    private val program: GlProgram
+    private val texture: GlTexture
 
-    private val atlasProgram: GlProgram
-    private val atlasMesh: Mesh
-    private var atlasTexture = texture(GlTexture.Target.Texture2D)
-
-    private var atlasWidth = 0
-    private var atlasHeight = 0
+    private val atlasWidth: Int
+    private val atlasHeight: Int
 
     private val chars = mutableMapOf<Int, CharData>()
     private val cache = mutableMapOf<String, Mesh>()
@@ -86,54 +94,26 @@ class FontContext : AutoCloseable {
     )
 
     init {
-        MemoryStack.stackPush().use { frame ->
+        val library = MemoryStack.stackPush().use { frame ->
             val libraryReference = frame.mallocPointer(1)
             FT_Init_FreeType(libraryReference)
-            library = libraryReference.get()
+            libraryReference.get()
         }
 
-        atlasProgram = program {
+        program = program {
             attach(GlShader.Type.Vertex) {
-                val string = """
-                    #version 460 core
-                    
-                    uniform mat4 u_model = mat4(1.0);
-                    uniform mat4 u_view = mat4(1.0);
-                    uniform mat4 u_projection = mat4(1.0);
-                    
-                    layout (location = 0) in vec2 i_position;
-                    layout (location = 1) in vec2 i_texture;
-                    
-                    layout (location = 0) out vec2 o_texture;
-                    
-                    void main() {
-                        gl_Position = u_projection * u_view * u_model * vec4(i_position, 0.0, 1.0);
-                        
-                        o_texture = i_texture;
-                    }
-                """.trimIndent()
+                val string = getSystemResourceAsStream("shader/font.vertex.glsl")
+                    ?.use { it.bufferedReader().readText() }
+                    ?: error("failed to get shader resource")
 
                 source(string)
                 compile()
             }
 
             attach(GlShader.Type.Fragment) {
-                val string = """
-                    #version 460 core
-                    
-                    uniform sampler2D s_texture;
-                    uniform vec4 u_color = vec4(1.0);
-                    
-                    layout (location = 0) in vec2 i_texture;
-                    
-                    layout (location = 0) out vec4 o_color;
-                    
-                    void main() {
-                        vec4 sample_color = vec4(1.0, 1.0, 1.0, texture(s_texture, i_texture).r);
-                        
-                        o_color = u_color * sample_color;
-                    }
-                """.trimIndent()
+                val string = getSystemResourceAsStream("shader/font.fragment.glsl")
+                    ?.use { it.bufferedReader().readText() }
+                    ?: error("failed to get shader resource")
 
                 source(string)
                 compile()
@@ -143,47 +123,27 @@ class FontContext : AutoCloseable {
             validate()
         }
 
-        atlasMesh = mesh(charVertexLayout) {
-            vertexBuffer.apply {
-                val data = BufferUtils
-                    .createByteBuffer(4 * CharVertex.SIZE_BYTES)
-                    .putFloat(0.0f).putFloat(0.0f).putFloat(0.0f).putFloat(1.0f)
-                    .putFloat(0.0f).putFloat(1.0f).putFloat(0.0f).putFloat(0.0f)
-                    .putFloat(1.0f).putFloat(1.0f).putFloat(1.0f).putFloat(0.0f)
-                    .putFloat(1.0f).putFloat(0.0f).putFloat(1.0f).putFloat(1.0f)
-                    .flip()
-
-                data(data, GlBuffer.Usage.StaticDraw)
-            }
-
-            elementBuffer.apply {
-                val data = BufferUtils
-                    .createByteBuffer(6 * Int.SIZE_BYTES)
-                    .putInt(0).putInt(1).putInt(2)
-                    .putInt(2).putInt(3).putInt(0)
-                    .flip()
-
-                data(data, GlBuffer.Usage.StaticDraw)
-            }
-
-            count = 6
-        }
-    }
-
-    fun load(data: ByteBuffer, size: Int = 0, index: Long = 0L) {
         val faceReference = PointerBuffer.allocateDirect(1)
-        require(FT_New_Memory_Face(library, data, index, faceReference) == 0)
+        require(FT_New_Memory_Face(library, data, faceIndex, faceReference) == 0)
 
         val face = FT_Face.createSafe(faceReference[0])
         requireNotNull(face)
 
-        require(FT_Set_Pixel_Sizes(face, 0, size) == 0)
+        require(FT_Set_Pixel_Sizes(face, 0, fontSize) == 0)
 
         var maxWidth = 0
         var maxHeight = 0
 
-        for (c in MIN_CP..MAX_CP) {
-            require(FT_Load_Char(face, c.toLong(), FT_LOAD_DEFAULT) == 0)
+        var minCp = MAX_CP
+        val mapping = mutableMapOf<Int, Int>()
+        for (cp in MIN_CP..MAX_CP) {
+            val idx = FT_Get_Char_Index(face, cp.toLong())
+            if (idx == 0)
+                continue
+
+            mapping[cp] = idx
+
+            require(FT_Load_Glyph(face, idx, FT_LOAD_DEFAULT) == 0)
 
             val glyph = face.glyph()
             requireNotNull(glyph)
@@ -191,15 +151,18 @@ class FontContext : AutoCloseable {
             val cWidth = glyph.bitmap().width()
             val cHeight = glyph.bitmap().rows()
 
+            minCp = minOf(minCp, cp)
             maxWidth = maxOf(maxWidth, cWidth)
             maxHeight = maxOf(maxHeight, cHeight)
         }
 
-        atlasWidth = TILE_COUNT_ROOT * maxWidth
-        atlasHeight = TILE_COUNT_ROOT * maxHeight
+        val tileCountRoot = ceil(sqrt(mapping.size.toFloat())).toInt()
+        val tileDelta = 1.0f / tileCountRoot
 
-        atlasTexture.close()
-        atlasTexture = texture(GlTexture.Target.Texture2D) {
+        atlasWidth = tileCountRoot * maxWidth
+        atlasHeight = tileCountRoot * maxHeight
+
+        texture = texture(GlTexture.Target.Texture2D) {
             storage(
                 1,
                 GlTexture.InternalFormat.R32F,
@@ -213,13 +176,10 @@ class FontContext : AutoCloseable {
             magFilter(GlTexture.Filter.Linear)
         }
 
-        chars.clear()
-        cache.clear()
-
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
 
-        for (c in MIN_CP..MAX_CP) {
-            require(FT_Load_Char(face, c.toLong(), FT_LOAD_DEFAULT or FT_LOAD_RENDER) == 0)
+        for ((cp, idx) in mapping) {
+            require(FT_Load_Glyph(face, idx, FT_LOAD_DEFAULT or FT_LOAD_RENDER) == 0)
 
             val glyph = face.glyph()
             requireNotNull(glyph)
@@ -227,17 +187,17 @@ class FontContext : AutoCloseable {
             val cWidth = glyph.bitmap().width()
             val cHeight = glyph.bitmap().rows()
 
-            val off = c - MIN_CP
-            val i = off % TILE_COUNT_ROOT
-            val j = off / TILE_COUNT_ROOT
+            val off = cp - minCp
+            val i = off % tileCountRoot
+            val j = off / tileCountRoot
 
-            val tx = i * TILE_DELTA
-            val ty = j * TILE_DELTA
+            val tx = i * tileDelta
+            val ty = j * tileDelta
 
-            val dx = TILE_DELTA * (cWidth.toFloat() / maxWidth.toFloat())
-            val dy = TILE_DELTA * (cHeight.toFloat() / maxHeight.toFloat())
+            val dx = tileDelta * (cWidth.toFloat() / maxWidth.toFloat())
+            val dy = tileDelta * (cHeight.toFloat() / maxHeight.toFloat())
 
-            chars[c] = CharData(
+            chars[cp] = CharData(
                 Rect(tx, ty, tx + dx, ty + dy),
                 Vector2i(cWidth, cHeight),
                 Vector2i(glyph.bitmap_left(), glyph.bitmap_top()),
@@ -254,7 +214,7 @@ class FontContext : AutoCloseable {
             val x = i * maxWidth
             val y = j * maxHeight
 
-            atlasTexture.subImage(
+            texture.subImage(
                 0,
                 x,
                 y,
@@ -267,6 +227,33 @@ class FontContext : AutoCloseable {
         }
 
         FT_Done_Face(face)
+        FT_Done_FreeType(library)
+    }
+
+    fun measure(
+        text: String,
+        x: Float,
+        y: Float,
+        scale: Float,
+    ): Rect {
+        val widths = mutableListOf<Float>()
+        val heights = mutableListOf<Float>()
+
+        for (cp in text.codePoints()) {
+            val data = chars[cp]
+                ?: error("missing char data for '${String(intArrayOf(cp), 0, 1)}'")
+
+            widths += data.size.x.toFloat()
+            heights += data.size.y.toFloat()
+        }
+
+        val width = widths.reduce { acc, ent -> acc + ent }
+        val height = heights.max()
+
+        return Rect(
+            x, y,
+            x + width * scale, y + height * scale,
+        )
     }
 
     fun draw(
@@ -282,15 +269,15 @@ class FontContext : AutoCloseable {
             val vertices = Array(text.length * 4) { CharVertex(Vector2f(), Vector2f()) }
             val elements = IntArray(text.length * 6)
 
-            var xoff = 0.0f
-            for ((i, c) in text.codePoints().iterator().withIndex()) {
-                val data = chars[c]
-                    ?: error("missing char data for '${String(intArrayOf(c), 0, 1)}'")
+            var offset = 0.0f
+            for ((i, cp) in text.codePoints().iterator().withIndex()) {
+                val data = chars[cp]
+                    ?: error("missing char data for '${String(intArrayOf(cp), 0, 1)}'")
 
                 val w = data.size.x.toFloat()
                 val h = data.size.y.toFloat()
 
-                val x = xoff + data.bearing.x
+                val x = offset + data.bearing.x
                 val y = data.bearing.y - h
 
                 val base = i * 4
@@ -320,7 +307,7 @@ class FontContext : AutoCloseable {
                 elements[elementBase + 4] = base + 3
                 elements[elementBase + 5] = base + 0
 
-                xoff += (data.advance.x / 64.0f)
+                offset += (data.advance.x / 64.0f)
             }
 
             val mesh = mesh(charVertexLayout) {
@@ -357,7 +344,7 @@ class FontContext : AutoCloseable {
         val mesh = cache[text]
         requireNotNull(mesh)
 
-        atlasProgram.bind {
+        program.bind {
             val model = Matrix4f()
             model.translate(x, y, 0.0f)
             model.scale(scale, scale, 1.0f)
@@ -365,13 +352,13 @@ class FontContext : AutoCloseable {
             val projection = Matrix4f()
             projection.ortho2D(0.0f, windowWidth.toFloat(), 0.0f, windowHeight.toFloat())
 
-            atlasProgram.uniformU("s_texture", 0)
+            program.uniformU("s_texture", 0)
             if (color != null)
-                atlasProgram.uniform("u_color", color)
-            atlasProgram.uniform("u_model", false, model)
-            atlasProgram.uniform("u_projection", false, projection)
+                program.uniform("u_color", color)
+            program.uniform("u_model", false, model)
+            program.uniform("u_projection", false, projection)
 
-            atlasTexture.bind(0) {
+            texture.bind(0) {
                 mesh.bind {
                     glDrawElements(GL_TRIANGLES, mesh.count, GL_UNSIGNED_INT, NULL)
                 }
@@ -379,41 +366,39 @@ class FontContext : AutoCloseable {
         }
     }
 
-    fun draw(
-        windowWidth: Int,
-        windowHeight: Int,
-        x: Float,
-        y: Float,
-        scale: Float,
-        color: Vector4f? = null,
-    ) {
-        atlasProgram.bind {
-            val model = Matrix4f()
-            model.translate(x, y, 0.0f)
-            model.scale(atlasWidth * scale, atlasHeight * scale, 1.0f)
-
-            val projection = Matrix4f()
-            projection.ortho2D(0.0f, windowWidth.toFloat(), 0.0f, windowHeight.toFloat())
-
-            atlasProgram.uniformU("s_texture", 0)
-            if (color != null)
-                atlasProgram.uniform("u_color", color)
-            atlasProgram.uniform("u_model", false, model)
-            atlasProgram.uniform("u_projection", false, projection)
-
-            atlasTexture.bind(0) {
-                atlasMesh.bind {
-                    glDrawElements(GL_TRIANGLES, atlasMesh.count, GL_UNSIGNED_INT, NULL)
-                }
-            }
-        }
-    }
-
     override fun close() {
-        FT_Done_FreeType(library)
+        program.close()
+        texture.close()
+        chars.clear()
 
-        atlasProgram.close()
-        atlasMesh.close()
-        atlasTexture.close()
+        for ((_, value) in cache)
+            value.close()
+        cache.clear()
     }
+}
+
+fun font(stream: InputStream, fontSize: Int, faceIndex: Long = 0): Font {
+    val channel = Channels.newChannel(stream)
+    requireNotNull(channel)
+
+    val chunk = BufferUtils.createByteBuffer(8192)
+    val bytes = mutableListOf<Byte>()
+
+    while (true) {
+        val read = channel.read(chunk)
+        if (read < 0) break
+        if (read == 0) continue
+        chunk.flip()
+
+        while (chunk.hasRemaining())
+            bytes.add(chunk.get())
+        chunk.clear()
+    }
+
+    val data = BufferUtils
+        .createByteBuffer(bytes.size)
+        .put(bytes.toByteArray())
+        .flip()
+
+    return Font(data, fontSize, faceIndex)
 }
