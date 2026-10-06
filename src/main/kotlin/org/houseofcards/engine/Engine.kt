@@ -100,6 +100,12 @@ class Engine : AutoCloseable, Runnable {
         onStop.forEach(this::also)
     }
 
+    fun interrupt() {
+        for (window in windows) {
+            window.shouldClose(true)
+        }
+    }
+
     private fun frame(): Boolean {
         val now = Clock.System.now()
         when (val t = frame) {

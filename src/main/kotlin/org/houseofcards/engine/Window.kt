@@ -199,6 +199,10 @@ class Window : AutoCloseable {
         return glfwWindowShouldClose(window)
     }
 
+    fun shouldClose(value: Boolean) {
+        glfwSetWindowShouldClose(window, value)
+    }
+
     fun swapBuffers() {
         glfwSwapBuffers(window)
     }
