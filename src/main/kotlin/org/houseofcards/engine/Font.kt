@@ -3,7 +3,6 @@ package org.houseofcards.engine
 import org.houseofcards.engine.gl.*
 import org.joml.Matrix4f
 import org.joml.Vector2f
-import org.joml.Vector2i
 import org.joml.Vector4f
 import org.lwjgl.BufferUtils
 import org.lwjgl.PointerBuffer
@@ -19,11 +18,7 @@ import java.nio.channels.Channels
 import kotlin.math.ceil
 import kotlin.math.sqrt
 
-class Font(
-    data: ByteBuffer,
-    fontSize: Int,
-    faceIndex: Long = 0L,
-) : AutoCloseable {
+class Font : AutoCloseable {
 
     companion object {
         private const val MIN_CP = 0x0000
@@ -36,19 +31,17 @@ class Font(
         val right: Float,
         val bottom: Float,
     ) {
-
         val width
             get() = right - left
-
         val height
             get() = bottom - top
     }
 
     private data class CharData(
         val texture: Rect,
-        val size: Vector2i,
-        val bearing: Vector2i,
-        val advance: Vector2i,
+        val size: Vector2f,
+        val bearing: Vector2f,
+        val advance: Vector2f,
     )
 
     private data class CharVertex(
@@ -66,11 +59,14 @@ class Font(
         return this
     }
 
-    private val program: GlProgram
-    private val texture: GlTexture
+    private lateinit var program: GlProgram
+    private lateinit var texture: GlTexture
 
-    private val atlasWidth: Int
-    private val atlasHeight: Int
+    private var atlasWidth: Int = 0
+    private var atlasHeight: Int = 0
+
+    private var rowHeight: Float = 0.0f
+    private var rowAscender: Float = 0.0f
 
     private val chars = mutableMapOf<Int, CharData>()
     private val cache = mutableMapOf<String, Mesh>()
@@ -93,7 +89,11 @@ class Font(
         ),
     )
 
-    init {
+    fun load(
+        data: ByteBuffer,
+        fontSize: Int,
+        faceIndex: Long = 0L,
+    ) {
         val library = MemoryStack.stackPush().use { frame ->
             val libraryReference = frame.mallocPointer(1)
             FT_Init_FreeType(libraryReference)
@@ -131,10 +131,9 @@ class Font(
 
         require(FT_Set_Pixel_Sizes(face, 0, fontSize) == 0)
 
-        var maxWidth = 0
-        var maxHeight = 0
+        var maxBitmapWidth = 0
+        var maxBitmapRows = 0
 
-        var minCp = MAX_CP
         val mapping = mutableMapOf<Int, Int>()
         for (cp in MIN_CP..MAX_CP) {
             val idx = FT_Get_Char_Index(face, cp.toLong())
@@ -148,19 +147,23 @@ class Font(
             val glyph = face.glyph()
             requireNotNull(glyph)
 
-            val cWidth = glyph.bitmap().width()
-            val cHeight = glyph.bitmap().rows()
+            val bitmapWidth = glyph.bitmap().width()
+            val bitmapRows = glyph.bitmap().rows()
 
-            minCp = minOf(minCp, cp)
-            maxWidth = maxOf(maxWidth, cWidth)
-            maxHeight = maxOf(maxHeight, cHeight)
+            maxBitmapWidth = maxOf(maxBitmapWidth, bitmapWidth)
+            maxBitmapRows = maxOf(maxBitmapRows, bitmapRows)
         }
 
         val tileCountRoot = ceil(sqrt(mapping.size.toFloat())).toInt()
         val tileDelta = 1.0f / tileCountRoot
 
-        atlasWidth = tileCountRoot * maxWidth
-        atlasHeight = tileCountRoot * maxHeight
+        atlasWidth = tileCountRoot * maxBitmapWidth
+        atlasHeight = tileCountRoot * maxBitmapRows
+
+        val scale = 1.0f / 64.0f
+
+        rowHeight = face.size()?.metrics()?.height()?.let { it * scale } ?: 0.0f
+        rowAscender = face.size()?.metrics()?.ascender()?.let { it * scale } ?: 0.0f
 
         texture = texture(GlTexture.Target.Texture2D) {
             storage(
@@ -178,48 +181,62 @@ class Font(
 
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
 
-        for ((cp, idx) in mapping) {
+        val invMaxBitmapWidth = 1.0f / maxBitmapWidth
+        val invMaxBitmapRows = 1.0f / maxBitmapRows
+
+        for ((slot, entry) in mapping.entries.withIndex()) {
+            val (cp, idx) = entry
+
             require(FT_Load_Glyph(face, idx, FT_LOAD_DEFAULT or FT_LOAD_RENDER) == 0)
 
             val glyph = face.glyph()
             requireNotNull(glyph)
 
-            val cWidth = glyph.bitmap().width()
-            val cHeight = glyph.bitmap().rows()
+            val bitmap = glyph.bitmap()
 
-            val off = cp - minCp
-            val i = off % tileCountRoot
-            val j = off / tileCountRoot
+            val bitmapWidth = bitmap.width()
+            val bitmapRows = bitmap.rows()
+
+            val i = slot % tileCountRoot
+            val j = slot / tileCountRoot
 
             val tx = i * tileDelta
             val ty = j * tileDelta
 
-            val dx = tileDelta * (cWidth.toFloat() / maxWidth.toFloat())
-            val dy = tileDelta * (cHeight.toFloat() / maxHeight.toFloat())
+            val r = tileDelta * bitmapWidth * invMaxBitmapWidth
+            val b = tileDelta * bitmapRows * invMaxBitmapRows
 
             chars[cp] = CharData(
-                Rect(tx, ty, tx + dx, ty + dy),
-                Vector2i(cWidth, cHeight),
-                Vector2i(glyph.bitmap_left(), glyph.bitmap_top()),
-                Vector2i(glyph.advance().x().toInt(), glyph.advance().y().toInt()),
+                Rect(tx, ty, tx + r, ty + b),
+                Vector2f(
+                    bitmapWidth.toFloat(),
+                    bitmapRows.toFloat(),
+                ),
+                Vector2f(
+                    glyph.bitmap_left().toFloat(),
+                    glyph.bitmap_top().toFloat(),
+                ),
+                Vector2f(
+                    glyph.advance().x() * scale,
+                    glyph.advance().y() * scale,
+                ),
             )
 
-            val count = glyph.bitmap().pitch() * glyph.bitmap().rows()
-            if (count == 0)
-                continue
+            val byteCount = bitmap.pitch() * bitmap.rows()
+            if (byteCount == 0) continue
 
-            val buffer = glyph.bitmap().buffer(count)
+            val buffer = bitmap.buffer(byteCount)
                 ?: continue
 
-            val x = i * maxWidth
-            val y = j * maxHeight
+            val x = i * maxBitmapWidth
+            val y = j * maxBitmapRows
 
             texture.subImage(
                 0,
                 x,
                 y,
-                cWidth,
-                cHeight,
+                bitmapWidth,
+                bitmapRows,
                 GlTexture.Format.R,
                 GlTexture.Type.UnsignedByte,
                 buffer,
@@ -230,30 +247,65 @@ class Font(
         FT_Done_FreeType(library)
     }
 
+    fun load(stream: InputStream, fontSize: Int, faceIndex: Long = 0) {
+        val channel = Channels.newChannel(stream)
+        requireNotNull(channel)
+
+        val chunk = BufferUtils.createByteBuffer(8192)
+        val bytes = mutableListOf<Byte>()
+
+        while (true) {
+            val read = channel.read(chunk)
+            if (read < 0) break
+            if (read == 0) continue
+            chunk.flip()
+
+            while (chunk.hasRemaining())
+                bytes.add(chunk.get())
+            chunk.clear()
+        }
+
+        val data = BufferUtils
+            .createByteBuffer(bytes.size)
+            .put(bytes.toByteArray())
+            .flip()
+
+        return load(data, fontSize, faceIndex)
+    }
+
     fun measure(
         text: String,
-        x: Float,
-        y: Float,
         scale: Float,
-    ): Rect {
-        val widths = mutableListOf<Float>()
-        val heights = mutableListOf<Float>()
+        wrap: Float = Float.POSITIVE_INFINITY,
+    ): Vector2f {
+        val size = Vector2f()
+
+        var rowWidth = 0.0f
 
         for (cp in text.codePoints()) {
             val data = chars[cp]
                 ?: error("missing char data for '${String(intArrayOf(cp), 0, 1)}'")
 
-            widths += data.size.x.toFloat()
-            heights += data.size.y.toFloat()
+            val width = data.advance.x
+
+            val next = rowWidth + width
+
+            if (next >= wrap) {
+                size.x = maxOf(rowWidth, size.x)
+                size.y += rowHeight
+
+                rowWidth = width
+            } else {
+                rowWidth = next
+            }
         }
 
-        val width = widths.reduce { acc, ent -> acc + ent }
-        val height = heights.max()
+        if (rowWidth != 0.0f) {
+            size.x = maxOf(rowWidth, size.x)
+            size.y += rowHeight
+        }
 
-        return Rect(
-            x, y,
-            x + width * scale, y + height * scale,
-        )
+        return size.mul(scale)
     }
 
     fun draw(
@@ -263,40 +315,48 @@ class Font(
         x: Float,
         y: Float,
         scale: Float,
-        color: Vector4f? = null,
+        wrap: Float = Float.POSITIVE_INFINITY,
+        color: Vector4f = Vector4f(1.0f),
     ) {
         if (text !in cache) {
             val vertices = Array(text.length * 4) { CharVertex(Vector2f(), Vector2f()) }
             val elements = IntArray(text.length * 6)
 
-            var offset = 0.0f
+            var offsetX = 0.0f
+            var offsetY = -rowAscender
+
             for ((i, cp) in text.codePoints().iterator().withIndex()) {
                 val data = chars[cp]
                     ?: error("missing char data for '${String(intArrayOf(cp), 0, 1)}'")
 
-                val w = data.size.x.toFloat()
-                val h = data.size.y.toFloat()
+                if (offsetX > 0.0f && offsetX + data.advance.x > wrap) {
+                    offsetX = 0.0f
+                    offsetY -= rowHeight
+                }
 
-                val x = offset + data.bearing.x
-                val y = data.bearing.y - h
+                val l = offsetX + data.bearing.x
+                val r = l + data.size.x
+
+                val t = offsetY + data.bearing.y
+                val b = t - data.size.y
 
                 val base = i * 4
                 val elementBase = i * 6
 
                 vertices[base + 0] = CharVertex(
-                    Vector2f(x, y),
+                    Vector2f(l, b),
                     Vector2f(data.texture.left, data.texture.bottom),
                 )
                 vertices[base + 1] = CharVertex(
-                    Vector2f(x, y + h),
+                    Vector2f(l, t),
                     Vector2f(data.texture.left, data.texture.top),
                 )
                 vertices[base + 2] = CharVertex(
-                    Vector2f(x + w, y + h),
+                    Vector2f(r, t),
                     Vector2f(data.texture.right, data.texture.top),
                 )
                 vertices[base + 3] = CharVertex(
-                    Vector2f(x + w, y),
+                    Vector2f(r, b),
                     Vector2f(data.texture.right, data.texture.bottom),
                 )
 
@@ -307,7 +367,7 @@ class Font(
                 elements[elementBase + 4] = base + 3
                 elements[elementBase + 5] = base + 0
 
-                offset += (data.advance.x / 64.0f)
+                offsetX += data.advance.x
             }
 
             val mesh = mesh(charVertexLayout) {
@@ -352,11 +412,10 @@ class Font(
             val projection = Matrix4f()
             projection.ortho2D(0.0f, windowWidth.toFloat(), 0.0f, windowHeight.toFloat())
 
-            program.uniformU("s_texture", 0)
-            if (color != null)
-                program.uniform("u_color", color)
             program.uniform("u_model", false, model)
             program.uniform("u_projection", false, projection)
+
+            program.uniform("u_color", color)
 
             texture.bind(0) {
                 mesh.bind {
@@ -375,30 +434,4 @@ class Font(
             value.close()
         cache.clear()
     }
-}
-
-fun font(stream: InputStream, fontSize: Int, faceIndex: Long = 0): Font {
-    val channel = Channels.newChannel(stream)
-    requireNotNull(channel)
-
-    val chunk = BufferUtils.createByteBuffer(8192)
-    val bytes = mutableListOf<Byte>()
-
-    while (true) {
-        val read = channel.read(chunk)
-        if (read < 0) break
-        if (read == 0) continue
-        chunk.flip()
-
-        while (chunk.hasRemaining())
-            bytes.add(chunk.get())
-        chunk.clear()
-    }
-
-    val data = BufferUtils
-        .createByteBuffer(bytes.size)
-        .put(bytes.toByteArray())
-        .flip()
-
-    return Font(data, fontSize, faceIndex)
 }

@@ -9,6 +9,8 @@ import org.houseofcards.engine.gl.GlShader
 import org.houseofcards.engine.gl.program
 import org.joml.Math.toRadians
 import org.joml.Matrix4f
+import org.joml.Vector4f
+import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.opengl.GL45.*
 import org.lwjgl.system.MemoryUtil.NULL
@@ -44,7 +46,7 @@ fun main() {
     var windowWidth = 0
     var windowHeight = 0
 
-    lateinit var font: Font
+    val font = Font()
 
     var angleX = 0.0
     var angleY = 0.0
@@ -56,58 +58,63 @@ fun main() {
 
         entityMain = entity {
             enable = true
-            layer = -1
 
             component(::UiRoot)
 
             entity {
-                component(::UiPanel)
                 component(::UiLayout) {
                     this.direction = UiDirection.Vertical
-                    this.gap = UiDimension.Fixed(20.0f)
+                    this.gap = 20.0f
+                    this.align = UiAlign.Center
+                    this.justify = UiAlign.Center
                 }
+                component(::UiPanel)
 
                 entity {
+                    component(::UiLayout)
                     component(::UiText) {
                         this.text = "House of Cards"
                         this.font = font
-                        this.size = 2.5f
+                        this.scale = 2.5f
                     }
                 }
 
                 entity {
+                    component(::UiLayout)
+                    component(::UiText) {
+                        this.text = "Settings"
+                        this.font = font
+                    }
                     component(::UiButton) {
                         this.action = {
                             entityMain.enable = false
                             entitySettings.enable = true
                         }
                     }
-                    component(::UiText) {
-                        this.text = "Settings"
-                        this.font = font
-                    }
                 }
 
                 entity {
+                    component(::UiLayout)
+                    component(::UiText) {
+                        this.text = "New Game"
+                        this.font = font
+                    }
                     component(::UiButton) {
                         this.action = {
                             entityMain.enable = false
                             entityNewGame.enable = true
                         }
                     }
-                    component(::UiText) {
-                        this.text = "New Game"
-                        this.font = font
-                    }
                 }
 
                 entity {
-                    component(::UiButton) {
-                        this.action = { engine -> engine.interrupt() }
-                    }
+                    component(::UiLayout)
                     component(::UiText) {
                         this.text = "Exit Game"
                         this.font = font
+                    }
+                    component(::UiButton) {
+                        this.action = { engine -> engine.interrupt() }
                     }
                 }
             }
@@ -117,54 +124,56 @@ fun main() {
             component(::UiRoot)
 
             entity {
-                component(::UiPanel)
                 component(::UiLayout) {
                     this.direction = UiDirection.Vertical
-                    this.gap = UiDimension.Fixed(20.0f)
+                    this.gap = 20.0f
                     this.width = UiDimension.Fill
                     this.height = UiDimension.Fill
                 }
+                component(::UiPanel)
 
                 entity {
-                    component(::UiPanel)
                     component(::UiLayout) {
                         this.direction = UiDirection.Horizontal
-                        this.gap = UiDimension.Fill
                         this.width = UiDimension.Fill
                     }
+                    component(::UiPanel)
 
                     entity {
+                        component(::UiLayout)
+                        component(::UiText) {
+                            this.text = "Back"
+                            this.font = font
+                        }
                         component(::UiButton) {
                             this.action = {
                                 entityMain.enable = true
                                 entitySettings.enable = false
                             }
                         }
-                        component(::UiText) {
-                            this.text = "Back"
-                            this.font = font
-                        }
                     }
 
                     entity {
+                        component(::UiLayout)
                         component(::UiText) {
                             this.text = "Settings"
                             this.font = font
-                            this.size = 2.0f
+                            this.scale = 2.0f
                         }
                     }
                 }
 
                 entity {
-                    component(::UiPanel)
                     component(::UiLayout) {
                         this.direction = UiDirection.Vertical
-                        this.gap = UiDimension.Fixed(20.0f)
+                        this.gap = 20.0f
                         this.width = UiDimension.Fill
                         this.height = UiDimension.Fill
                     }
+                    component(::UiPanel)
 
                     entity {
+                        component(::UiLayout)
                         component(::UiText) {
                             this.text = "TODO"
                             this.font = font
@@ -178,83 +187,87 @@ fun main() {
             component(::UiRoot)
 
             entity {
-                component(::UiPanel)
                 component(::UiLayout) {
                     this.direction = UiDirection.Vertical
-                    this.gap = UiDimension.Fixed(20.0f)
+                    this.gap = 20.0f
                     this.width = UiDimension.Fill
                     this.height = UiDimension.Fill
                 }
+                component(::UiPanel)
 
                 entity {
-                    component(::UiPanel)
                     component(::UiLayout) {
                         this.direction = UiDirection.Horizontal
-                        this.gap = UiDimension.Fill
                         this.width = UiDimension.Fill
                     }
+                    component(::UiPanel)
 
                     entity {
+                        component(::UiLayout)
+                        component(::UiText) {
+                            this.text = "Back"
+                            this.font = font
+                        }
                         component(::UiButton) {
                             this.action = {
                                 entityMain.enable = true
                                 entityNewGame.enable = false
                             }
                         }
-                        component(::UiText) {
-                            this.text = "Back"
-                            this.font = font
-                        }
                     }
 
                     entity {
+                        component(::UiLayout)
                         component(::UiText) {
                             this.text = "Select your Hero"
                             this.font = font
-                            this.size = 2.0f
+                            this.scale = 2.0f
                         }
                     }
                 }
 
                 entity {
-                    component(::UiPanel)
                     component(::UiLayout) {
                         this.direction = UiDirection.Horizontal
-                        this.gap = UiDimension.Fixed(20.0f)
+                        this.gap = 20.0f
                         this.width = UiDimension.Fill
                         this.height = UiDimension.Fill
                     }
+                    component(::UiPanel)
 
                     entity {
-                        component(::UiButton) {
-                            this.action = { println("select hero 1") }
-                        }
+                        component(::UiLayout)
                         component(::UiText) {
                             this.text = "Hero 1"
                             this.font = font
-                            this.size = 1.5f
+                            this.scale = 1.5f
+                        }
+                        component(::UiButton) {
+                            this.action = { println("select hero 1") }
                         }
                     }
 
                     entity {
-                        component(::UiButton) {
-                            this.action = { println("select hero 2") }
-                        }
+                        component(::UiLayout)
                         component(::UiText) {
                             this.text = "Hero 2"
                             this.font = font
-                            this.size = 1.5f
+                            this.scale = 1.5f
+                        }
+                        component(::UiButton) {
+                            this.action = { println("select hero 2") }
                         }
                     }
 
                     entity {
-                        component(::UiButton) {
-                            this.action = { println("select hero 3") }
-                        }
+                        component(::UiLayout)
                         component(::UiText) {
                             this.text = "Hero 3"
                             this.font = font
-                            this.size = 1.5f
+                            this.scale = 1.5f
+                        }
+                        component(::UiButton) {
+                            this.action = { println("select hero 3") }
                         }
                     }
                 }
@@ -285,7 +298,7 @@ fun main() {
                 show()
             }
 
-            font = getSystemResourceAsStream("font/gothic3.ttf")?.use { font(it, 24) }
+            getSystemResourceAsStream("font/gothic3.ttf")?.use { font.load(it, 48) }
                 ?: error("failed to get font resource")
 
             glEnable(GL_DEBUG_OUTPUT)
@@ -356,6 +369,9 @@ fun main() {
                 program.uniform("u_projection", false, projection)
                 program.uniform("u_model", false, model)
 
+                program.uniform("u_bound", 0)
+                program.uniform("u_color", Vector4f(1.0f))
+
                 cubeMesh.bind {
                     glDrawElements(
                         GL_TRIANGLES,
@@ -378,11 +394,33 @@ fun main() {
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
             val text = "Héllo Wörld!"
-            val rect = font.measure(
+            val textScale = 0.5f
+            val textSize = font.measure(text, textScale)
+
+            val fps = "FPS: ${engine.frequency}"
+            val fpsScale = 0.5f
+
+            val gothic = "This is Gothic 3"
+            val gothicScale = 1.0f
+            val gothicWrap = 200.0f
+            val gothicSize = font.measure(gothic, gothicScale, gothicWrap)
+
+            font.draw(
+                windowWidth,
+                windowHeight,
                 text,
                 0.0f,
+                textSize.y,
+                textScale,
+            )
+
+            font.draw(
+                windowWidth,
+                windowHeight,
+                fps,
                 0.0f,
-                1.0f,
+                windowHeight.toFloat(),
+                fpsScale,
             )
 
             program.bind {
@@ -390,9 +428,15 @@ fun main() {
                 projection.ortho2D(0.0f, windowWidth.toFloat(), 0.0f, windowHeight.toFloat())
 
                 val model = Matrix4f()
-                model.translate(rect.left, rect.top, 0.0f)
-                model.scale(rect.width, rect.height, 1.0f)
+                model.translate(
+                    windowWidth * 0.5f - gothicSize.x * 0.5f,
+                    windowHeight * 0.5f - gothicSize.y * 0.5f,
+                    0.0f,
+                )
+                model.scale(gothicSize.x, gothicSize.y, 1.0f)
 
+                program.uniform("u_bound", 0)
+                program.uniform("u_color", Vector4f(1.0f, 1.0f, 1.0f, 0.5f))
                 program.uniform("u_projection", false, projection)
                 program.uniform("u_model", false, model)
 
@@ -409,38 +453,34 @@ fun main() {
             font.draw(
                 windowWidth,
                 windowHeight,
-                text,
-                0.0f,
-                0.0f,
-                1.0f,
-            )
-
-            font.draw(
-                windowWidth,
-                windowHeight,
-                "FPS: ${engine.frequency}",
-                0.0f,
-                windowHeight - 32.0f,
-                1.0f,
+                gothic,
+                windowWidth * 0.5f - gothicSize.x * 0.5f,
+                windowHeight * 0.5f + gothicSize.y * 0.5f,
+                gothicScale,
+                gothicWrap,
+                Vector4f(1.0f, 0.0f, 0.0f, 1.0f),
             )
 
             glDisable(GL_BLEND)
         }
 
         onFrame { engine ->
-            if (window.isKeyHold("left"))
+            if (window.isKeyPress(GLFW_KEY_ESCAPE))
+                window.shouldClose(true)
+
+            if (window.isKeyHold(GLFW_KEY_LEFT))
                 angleY -= engine.delta.toDouble(DurationUnit.SECONDS)
 
-            if (window.isKeyHold("right"))
+            if (window.isKeyHold(GLFW_KEY_RIGHT))
                 angleY += engine.delta.toDouble(DurationUnit.SECONDS)
 
-            if (window.isKeyHold("up"))
+            if (window.isKeyHold(GLFW_KEY_UP))
                 angleX -= engine.delta.toDouble(DurationUnit.SECONDS)
 
-            if (window.isKeyHold("down"))
+            if (window.isKeyHold(GLFW_KEY_DOWN))
                 angleX += engine.delta.toDouble(DurationUnit.SECONDS)
 
-            if (window.isKeyPress("u")) {
+            if (window.isKeyPress(GLFW_KEY_U)) {
                 if (active(ui))
                     disable(ui)
                 else

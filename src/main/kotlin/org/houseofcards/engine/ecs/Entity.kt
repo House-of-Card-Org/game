@@ -5,16 +5,15 @@ import kotlin.reflect.KClass
 class Entity(
     val scene: Scene,
     val entity: Entity? = null,
-) : Iterable<Entity> {
+) {
 
     var enable: Boolean = false
-    var layer: Int = 0
 
     val components = mutableListOf<Component>()
     val entities = mutableListOf<Entity>()
 
-    fun <T : Component> component(factory: (Scene, Entity) -> T, block: T.() -> Unit = {}): T {
-        val component = factory(scene, this).apply(block)
+    fun <T : Component> component(factory: (Entity) -> T, block: T.() -> Unit = {}): T {
+        val component = factory(this).apply(block)
         components += component
         return component
     }
@@ -23,6 +22,13 @@ class Entity(
         val entity = Entity(scene, this).apply(block)
         entities.add(entity)
         return entity
+    }
+
+    inline fun <reified T : Component> has(): Boolean {
+        for (component in components)
+            if (component is T)
+                return true
+        return false
     }
 
     inline fun <reified T : Component> get(): T? {
@@ -61,9 +67,5 @@ class Entity(
 
     inline fun <reified T : Component> allWith(): List<Entity> {
         return allWith(T::class)
-    }
-
-    override fun iterator(): Iterator<Entity> {
-        return entities.iterator()
     }
 }

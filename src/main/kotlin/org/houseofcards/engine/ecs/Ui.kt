@@ -2,15 +2,31 @@ package org.houseofcards.engine.ecs
 
 import org.houseofcards.engine.Engine
 import org.houseofcards.engine.Font
+import org.joml.Vector2f
 import org.joml.Vector4f
-import org.joml.Vector4fc
+
+class UiConstraints(
+    val minWidth: Float = 0.0f,
+    val minHeight: Float = 0.0f,
+    val maxWidth: Float = Float.POSITIVE_INFINITY,
+    val maxHeight: Float = Float.POSITIVE_INFINITY,
+)
+
+class UiMeasureResult(
+    val width: Float,
+    val height: Float,
+)
+
+interface UiMeasurable {
+
+    fun measure(constraints: UiConstraints): UiMeasureResult
+}
 
 class UiRoot(
-    override val scene: Scene,
     override val entity: Entity,
 ) : Component
 
-data class UiInset(
+class UiInset(
     var left: Float = 0.0f,
     var right: Float = 0.0f,
     var top: Float = 0.0f,
@@ -21,59 +37,102 @@ data class UiInset(
 
     val vertical
         get() = top + bottom
+
+    constructor(inset: Float)
+            : this(inset, inset, inset, inset)
+
+    constructor(horizontal: Float, vertical: Float)
+            : this(horizontal, horizontal, vertical, vertical)
 }
 
 enum class UiDirection {
-    None,
     Horizontal,
     Vertical,
 }
 
-sealed interface UiDimension {
-
-    data object Auto : UiDimension
-    data object Fill : UiDimension
-
-    data class Fixed(val size: Float) : UiDimension
+enum class UiAlign {
+    Start,
+    Center,
+    End,
 }
 
-data class UiLayout(
-    override val scene: Scene,
+sealed interface UiDimension {
+
+    object Auto : UiDimension
+    object Fill : UiDimension
+
+    class Fixed(val size: Float) : UiDimension
+    class Ratio(val ratio: Float) : UiDimension
+}
+
+class UiLayout(
     override val entity: Entity,
+) : Component {
 
-    var width: UiDimension = UiDimension.Auto,
-    var height: UiDimension = UiDimension.Auto,
+    var width: UiDimension = UiDimension.Auto
+    var height: UiDimension = UiDimension.Auto
 
-    var padding: UiInset = UiInset(),
+    var minWidth: UiDimension = UiDimension.Auto
+    var minHeight: UiDimension = UiDimension.Auto
 
-    var direction: UiDirection = UiDirection.None,
-    var gap: UiDimension = UiDimension.Auto,
-) : Component
+    var maxWidth: UiDimension = UiDimension.Fill
+    var maxHeight: UiDimension = UiDimension.Fill
 
-data class UiPanel(
-    override val scene: Scene,
+    var padding: UiInset = UiInset()
+
+    var direction: UiDirection = UiDirection.Horizontal
+    var gap: Float = 0.0f
+
+    var align: UiAlign = UiAlign.Start
+    var justify: UiAlign = UiAlign.Start
+
+    val desiredSize = Vector2f()
+    val position = Vector2f()
+    val size = Vector2f()
+}
+
+class UiPanel(
     override val entity: Entity,
+) : Component {
 
-    var background: Vector4fc = Vector4f(0.0f),
-) : Component
+    val background: Vector4f = Vector4f()
+}
 
-data class UiText(
-    override val scene: Scene,
+class UiText(
     override val entity: Entity,
+) : Component, UiMeasurable {
 
-    var text: String = "",
-    var font: Font? = null,
-    var size: Float = 1.0f,
-    var color: Vector4fc = Vector4f(0.0f),
-) : Component
+    var text: String = ""
+    var font: Font? = null
+    var scale: Float = 1.0f
+    val color: Vector4f = Vector4f(0.0f, 0.0f, 0.0f, 1.0f)
 
-data class UiButton(
-    override val scene: Scene,
+    override fun measure(constraints: UiConstraints): UiMeasureResult {
+        return when (val font = font) {
+            null -> UiMeasureResult(
+                constraints.minWidth,
+                constraints.minHeight,
+            )
+
+            else -> {
+                val size = font.measure(text, scale, constraints.maxWidth)
+
+                UiMeasureResult(
+                    minOf(size.x, constraints.minWidth),
+                    minOf(size.y, constraints.minHeight),
+                )
+            }
+        }
+    }
+}
+
+class UiButton(
     override val entity: Entity,
+) : Component {
 
-    var enabled: Boolean = true,
-    var hovered: Boolean = false,
-    var pressed: Boolean = false,
+    var enabled: Boolean = true
+    var hovered: Boolean = false
+    var pressed: Boolean = false
 
-    var action: (Engine) -> Unit = {},
-) : Component
+    var action: (Engine) -> Unit = {}
+}

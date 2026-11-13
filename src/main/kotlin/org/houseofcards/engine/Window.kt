@@ -220,44 +220,64 @@ class Window : AutoCloseable {
         }
     }
 
-    fun isKeyDown(name: String): Boolean {
-        val key = names[name]
-            ?: return false
+    fun isKeyDown(key: Int): Boolean {
         val entry = keys[key]
             ?: return false
         return entry.now
     }
 
-    fun isKeyUp(name: String): Boolean {
+    fun isKeyDown(name: String): Boolean {
         val key = names[name]
             ?: return false
+        return isKeyDown(key)
+    }
+
+    fun isKeyUp(key: Int): Boolean {
         val entry = keys[key]
             ?: return false
         return !entry.now
     }
 
-    fun isKeyPress(name: String): Boolean {
+    fun isKeyUp(name: String): Boolean {
         val key = names[name]
             ?: return false
+        return isKeyUp(key)
+    }
+
+    fun isKeyPress(key: Int): Boolean {
         val entry = keys[key]
             ?: return false
         return !entry.pre && entry.now
     }
 
-    fun isKeyRelease(name: String): Boolean {
+    fun isKeyPress(name: String): Boolean {
         val key = names[name]
             ?: return false
+        return isKeyPress(key)
+    }
+
+    fun isKeyRelease(key: Int): Boolean {
         val entry = keys[key]
             ?: return false
         return entry.pre && !entry.now
     }
 
-    fun isKeyHold(name: String): Boolean {
+    fun isKeyRelease(name: String): Boolean {
         val key = names[name]
             ?: return false
+        return isKeyRelease(key)
+    }
+
+    fun isKeyHold(key: Int): Boolean {
         val entry = keys[key]
             ?: return false
         return entry.pre && entry.now
+    }
+
+    fun isKeyHold(name: String): Boolean {
+        val key = names[name]
+            ?: return false
+        return isKeyHold(key)
     }
 
     override fun close() {
