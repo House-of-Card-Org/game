@@ -10,7 +10,6 @@ import org.houseofcards.engine.gl.program
 import org.joml.Math.toRadians
 import org.joml.Matrix4f
 import org.joml.Vector4f
-import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.opengl.GL45.*
 import org.lwjgl.system.MemoryUtil.NULL
@@ -402,7 +401,7 @@ fun main() {
 
             val gothic = "This is Gothic 3"
             val gothicScale = 1.0f
-            val gothicWrap = 200.0f
+            val gothicWrap = 0.5f * windowWidth
             val gothicSize = font.measure(gothic, gothicScale, gothicWrap)
 
             font.draw(
@@ -465,22 +464,22 @@ fun main() {
         }
 
         onFrame { engine ->
-            if (window.isKeyPress(GLFW_KEY_ESCAPE))
+            if (window.isKeyPress("escape"))
                 window.shouldClose(true)
 
-            if (window.isKeyHold(GLFW_KEY_LEFT))
+            if (window.isKeyHold("left"))
                 angleY -= engine.delta.toDouble(DurationUnit.SECONDS)
 
-            if (window.isKeyHold(GLFW_KEY_RIGHT))
+            if (window.isKeyHold("right"))
                 angleY += engine.delta.toDouble(DurationUnit.SECONDS)
 
-            if (window.isKeyHold(GLFW_KEY_UP))
+            if (window.isKeyHold("up"))
                 angleX -= engine.delta.toDouble(DurationUnit.SECONDS)
 
-            if (window.isKeyHold(GLFW_KEY_DOWN))
+            if (window.isKeyHold("down"))
                 angleX += engine.delta.toDouble(DurationUnit.SECONDS)
 
-            if (window.isKeyPress(GLFW_KEY_U)) {
+            if (window.isKeyPress("u")) {
                 if (active(ui))
                     disable(ui)
                 else

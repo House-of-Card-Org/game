@@ -65,8 +65,7 @@ class Font : AutoCloseable {
     private var atlasWidth: Int = 0
     private var atlasHeight: Int = 0
 
-    private var rowHeight: Float = 0.0f
-    private var rowAscender: Float = 0.0f
+    private var lineScale = 1.2f
 
     private val chars = mutableMapOf<Int, CharData>()
     private val cache = mutableMapOf<String, Mesh>()
@@ -162,9 +161,6 @@ class Font : AutoCloseable {
 
         val scale = 1.0f / 64.0f
 
-        rowHeight = face.size()?.metrics()?.height()?.let { it * scale } ?: 0.0f
-        rowAscender = face.size()?.metrics()?.ascender()?.let { it * scale } ?: 0.0f
-
         texture = texture(GlTexture.Target.Texture2D) {
             storage(
                 1,
@@ -175,7 +171,7 @@ class Font : AutoCloseable {
 
             wrapS(GlTexture.Wrap.ClampToEdge)
             wrapT(GlTexture.Wrap.ClampToEdge)
-            minFilter(GlTexture.Filter.Nearest)
+            minFilter(GlTexture.Filter.Linear)
             magFilter(GlTexture.Filter.Linear)
         }
 
@@ -187,7 +183,16 @@ class Font : AutoCloseable {
         for ((slot, entry) in mapping.entries.withIndex()) {
             val (cp, idx) = entry
 
-            require(FT_Load_Glyph(face, idx, FT_LOAD_DEFAULT or FT_LOAD_RENDER) == 0)
+            require(
+                FT_Load_Glyph(
+                    face,
+                    idx,
+                    FT_LOAD_DEFAULT
+                            or FT_LOAD_RENDER
+                            or FT_LOAD_NO_AUTOHINT
+                            or FT_LOAD_NO_HINTING,
+                ) == 0
+            )
 
             val glyph = face.glyph()
             requireNotNull(glyph)
@@ -278,34 +283,83 @@ class Font : AutoCloseable {
         scale: Float,
         wrap: Float = Float.POSITIVE_INFINITY,
     ): Vector2f {
+        val lines = measureLines(text, wrap / scale)
+
         val size = Vector2f()
-
-        var rowWidth = 0.0f
-
-        for (cp in text.codePoints()) {
-            val data = chars[cp]
-                ?: error("missing char data for '${String(intArrayOf(cp), 0, 1)}'")
-
-            val width = data.advance.x
-
-            val next = rowWidth + width
-
-            if (next >= wrap) {
-                size.x = maxOf(rowWidth, size.x)
-                size.y += rowHeight
-
-                rowWidth = width
-            } else {
-                rowWidth = next
-            }
-        }
-
-        if (rowWidth != 0.0f) {
-            size.x = maxOf(rowWidth, size.x)
-            size.y += rowHeight
+        for ((_, line) in lines) {
+            size.x = maxOf(size.x, line.x)
+            size.y += line.y
         }
 
         return size.mul(scale)
+    }
+
+    fun measureLine(
+        text: String,
+    ): Vector2f {
+        val line = Vector2f()
+
+        for (cp in text.codePoints()) {
+            val str = String(intArrayOf(cp), 0, 1)
+
+            val data = chars[cp]
+                ?: error("missing char data for '$str'")
+
+            val width = data.advance.x
+            val height = data.size.y
+
+            line.x += width
+            line.y = maxOf(line.y, height)
+        }
+
+        return line
+    }
+
+    fun measureLines(
+        text: String,
+        wrap: Float = Float.POSITIVE_INFINITY,
+    ): MutableList<Pair<String, Vector2f>> {
+        val lines = mutableListOf<Pair<String, Vector2f>>()
+
+        var lineText = ""
+        var lineWidth = 0.0f
+        var lineHeight = 0.0f
+
+        for (cp in text.codePoints()) {
+            val str = String(intArrayOf(cp), 0, 1)
+
+            val data = chars[cp]
+                ?: error("missing char data for '$str'")
+
+            val width = data.advance.x
+            val height = data.size.y
+
+            val next = lineWidth + width
+
+            if (next >= wrap) {
+                lines += lineText to Vector2f(
+                    lineWidth,
+                    lineHeight * lineScale,
+                )
+
+                lineText = str
+                lineWidth = width
+                lineHeight = height
+            } else {
+                lineText += str
+                lineWidth = next
+                lineHeight = maxOf(lineHeight, height)
+            }
+        }
+
+        if (lineWidth != 0.0f) {
+            lines += lineText to Vector2f(
+                lineWidth,
+                lineHeight * lineScale,
+            )
+        }
+
+        return lines
     }
 
     fun draw(
@@ -318,30 +372,61 @@ class Font : AutoCloseable {
         wrap: Float = Float.POSITIVE_INFINITY,
         color: Vector4f = Vector4f(1.0f),
     ) {
-        if (text !in cache) {
+        val lines = measureLines(text, wrap / scale)
+
+        var offsetY = 0.0f
+
+        for ((text, line) in lines) {
+            drawLine(
+                windowWidth,
+                windowHeight,
+                text,
+                x,
+                y + offsetY * scale,
+                scale,
+                color,
+            )
+
+            offsetY -= line.y
+        }
+    }
+
+    fun drawLine(
+        windowWidth: Int,
+        windowHeight: Int,
+        text: String,
+        x: Float,
+        y: Float,
+        scale: Float,
+        color: Vector4f = Vector4f(1.0f),
+    ) {
+        var mesh = cache[text]
+
+        if (mesh == null) {
+            val line = measureLine(text)
+
             val vertices = Array(text.length * 4) { CharVertex(Vector2f(), Vector2f()) }
             val elements = IntArray(text.length * 6)
 
+            var i = 0
             var offsetX = 0.0f
-            var offsetY = -rowAscender
 
-            for ((i, cp) in text.codePoints().iterator().withIndex()) {
+            for (cp in text.codePoints()) {
+                val str = String(intArrayOf(cp), 0, 1)
+
                 val data = chars[cp]
-                    ?: error("missing char data for '${String(intArrayOf(cp), 0, 1)}'")
-
-                if (offsetX > 0.0f && offsetX + data.advance.x > wrap) {
-                    offsetX = 0.0f
-                    offsetY -= rowHeight
-                }
+                    ?: error("missing char data for '$str'")
 
                 val l = offsetX + data.bearing.x
                 val r = l + data.size.x
 
-                val t = offsetY + data.bearing.y
+                val t = -line.y + data.bearing.y
                 val b = t - data.size.y
 
                 val base = i * 4
                 val elementBase = i * 6
+
+                ++i
 
                 vertices[base + 0] = CharVertex(
                     Vector2f(l, b),
@@ -370,7 +455,7 @@ class Font : AutoCloseable {
                 offsetX += data.advance.x
             }
 
-            val mesh = mesh(charVertexLayout) {
+            mesh = mesh(charVertexLayout) {
                 vertexBuffer.apply {
                     val data = BufferUtils
                         .createByteBuffer(vertices.size * CharVertex.SIZE_BYTES)
@@ -400,9 +485,6 @@ class Font : AutoCloseable {
 
             cache[text] = mesh
         }
-
-        val mesh = cache[text]
-        requireNotNull(mesh)
 
         program.bind {
             val model = Matrix4f()

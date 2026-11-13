@@ -36,14 +36,6 @@ class Engine : AutoCloseable, Runnable {
     init {
         GLFWErrorCallback.createPrint(System.err).set()
 
-        val isLinux = System
-            .getProperty("os.name")
-            .lowercase()
-            .contains("linux")
-
-        if (isLinux)
-            glfwInitHint(GLFW_PLATFORM, GLFW_PLATFORM_X11)
-
         require(glfwInit())
 
         println(glfwGetPlatform())
