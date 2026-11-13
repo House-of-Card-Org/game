@@ -20,5 +20,6 @@ void main() {
     vec3 direction = vec3(0.0, 0.0, 1.0);
     float t = dot(normalize(i_normal), normalize(direction));
 
-    o_color = sample_color * vec4(t, t, t, 1.0);
+    // o_color = sample_color * vec4(t, t, t, 1.0);
+    o_color = sample_color;
 }

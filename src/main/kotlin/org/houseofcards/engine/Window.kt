@@ -1,5 +1,6 @@
 package org.houseofcards.engine
 
+import org.joml.Vector2f
 import org.lwjgl.glfw.Callbacks.glfwFreeCallbacks
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.opengl.GL
@@ -344,6 +345,17 @@ class Window : AutoCloseable {
         val key = names[name.lowercase()]
             ?: return false
         return isKeyHold(key)
+    }
+
+    fun getCursorPosition(): Vector2f {
+        val xpos = DoubleArray(1)
+        val ypos = DoubleArray(1)
+        glfwGetCursorPos(window, xpos, ypos)
+        return Vector2f(xpos[0].toFloat(), ypos[0].toFloat())
+    }
+
+    fun isMouseDown(button: Int): Boolean {
+        return glfwGetMouseButton(window, button) == GLFW_PRESS
     }
 
     override fun close() {

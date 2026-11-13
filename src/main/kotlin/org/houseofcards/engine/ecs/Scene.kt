@@ -1,8 +1,14 @@
 package org.houseofcards.engine.ecs
 
+import org.houseofcards.engine.Engine
 import org.houseofcards.engine.Font
+import org.houseofcards.engine.Mesh
+import org.houseofcards.engine.gl.GlProgram
+import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.joml.Vector4f
+import org.lwjgl.opengl.GL11.*
+import org.lwjgl.system.MemoryUtil.NULL
 import kotlin.reflect.KClass
 
 class Scene {
@@ -38,182 +44,592 @@ class Scene {
         return allWith(T::class)
     }
 
-    fun measure(entity: Entity) {
-        val layout: UiLayout = entity.get() ?: return
+    fun layout(viewport: Vector2f) {
+        for (entity in entities) {
+            if (!entity.enable) continue
 
-        for (entity in entity.entities) {
-            measure(entity)
+            entity.get<UiRoot>() ?: continue
+            entity.get<UiLayout>() ?: continue
+
+            measure(viewport, entity)
+
+            arrange(
+                entity,
+                Vector2f(0.0f, 0.0f),
+                viewport,
+            )
         }
-
-        val content = measureContent(entity.components)
-
-        val bounds = when (layout.direction) {
-            UiDirection.Horizontal -> measureHorizontal(entity.entities, layout.gap)
-            UiDirection.Vertical -> measureVertical(entity.entities, layout.gap)
-        }
-
-        layout.desiredSize.x = maxOf(content.x, bounds.x)
-        layout.desiredSize.y = maxOf(content.y, bounds.y)
     }
 
-    fun measureContent(components: List<Component>): Vector2f {
+    fun interact(
+        engine: Engine,
+        cursor: Vector2f,
+        click: Boolean,
+    ) {
+        for (entity in entities) {
+            if (!entity.enable) continue
+
+            entity.get<UiRoot>() ?: continue
+            entity.get<UiLayout>() ?: continue
+
+            interact(
+                engine,
+                cursor,
+                click,
+                entity,
+            )
+        }
+    }
+
+    private fun interact(
+        engine: Engine,
+        cursor: Vector2f,
+        click: Boolean,
+        entity: Entity,
+    ) {
+        if (!entity.enable) return
+
+        val layout = entity.get<UiLayout>() ?: return
+        val button = entity.get<UiButton>()
+
+        if (button == null) {
+            for (entity in entity.entities) {
+                interact(
+                    engine,
+                    cursor,
+                    click,
+                    entity,
+                )
+            }
+            return
+        }
+
+        val pre = button.pressed
+
+        button.hovered = false
+        button.pressed = false
+
+        if (cursor.x !in layout.horizontal) return
+        if (cursor.y !in layout.vertical) return
+
+        if (!pre && click) {
+            button.action(engine)
+        }
+
+        button.hovered = !click
+        button.pressed = click
+    }
+
+    fun draw(
+        program: GlProgram,
+        mesh: Mesh,
+        viewport: Vector2f,
+    ) {
+        for (entity in entities) {
+            if (!entity.enable) continue
+
+            entity.get<UiRoot>() ?: continue
+            entity.get<UiLayout>() ?: continue
+
+            draw(
+                program,
+                mesh,
+                viewport,
+                entity,
+            )
+        }
+    }
+
+    private fun measure(available: Vector2f, entity: Entity) {
+        if (!entity.enable) return
+
+        val layout = entity.get<UiLayout>() ?: return
+
+        val innerAvailable = Vector2f(
+            (available.x - layout.padding.horizontal).coerceAtLeast(0.0f),
+            (available.y - layout.padding.vertical).coerceAtLeast(0.0f),
+        )
+
+        val content = measureContent(
+            entity.components,
+            UiConstraints(
+                maxWidth = innerAvailable.x,
+                maxHeight = innerAvailable.y,
+            ),
+        )
+
+        for (entity in entity.entities) {
+            measure(innerAvailable, entity)
+        }
+
+        val layouts =
+            entity.entities
+                .filter { it.enable }
+                .mapNotNull { it.get<UiLayout>() }
+
+        val bounds = when (layout.direction) {
+            UiDirection.Horizontal -> measureHorizontal(layouts, layout.gap)
+            UiDirection.Vertical -> measureVertical(layouts, layout.gap)
+        }
+
+        layout.desiredSize.set(
+            maxOf(content.x, bounds.x) + layout.padding.horizontal,
+            maxOf(content.y, bounds.y) + layout.padding.vertical,
+        )
+    }
+
+    private fun measureContent(
+        components: List<Component>,
+        constraints: UiConstraints,
+    ): Vector2f {
         val size = Vector2f()
 
         for (component in components) {
-            when (component) {
-                is UiText -> {
-                    when (val font = component.font) {
-                        null -> Unit
-                        else -> {
-                            val measured = font.measure(component.text, component.scale)
+            if (component !is UiMeasurable) continue
 
-                            size.x = maxOf(size.x, measured.x)
-                            size.y = maxOf(size.y, measured.y)
-                            break
-                        }
-                    }
-                }
+            val measured = component.measure(constraints)
 
-                else -> Unit
-            }
+            size.x = maxOf(size.x, measured.width)
+            size.y = maxOf(size.y, measured.height)
         }
 
         return size
     }
 
-    fun measureHorizontal(
-        entities: List<Entity>,
+    private fun measureHorizontal(
+        layouts: List<UiLayout>,
         gap: Float,
     ): Vector2f {
         val size = Vector2f()
 
-        for (entity in entities) {
-            val layout = entity.get<UiLayout>() ?: continue
-
+        for (layout in layouts) {
             size.x += layout.desiredSize.x
             size.y = maxOf(size.y, layout.desiredSize.y)
         }
 
-        size.x += gap * (entities.size - 1).coerceAtLeast(0)
+        size.x += gap * (layouts.size - 1).coerceAtLeast(0)
 
         return size
     }
 
-    fun measureVertical(
-        entities: List<Entity>,
+    private fun measureVertical(
+        layouts: List<UiLayout>,
         gap: Float,
     ): Vector2f {
         val size = Vector2f()
 
-        for (entity in entities) {
-            val layout = entity.get<UiLayout>() ?: continue
-
+        for (layout in layouts) {
             size.x = maxOf(size.x, layout.desiredSize.x)
             size.y += layout.desiredSize.y
         }
 
-        size.y += gap * (entities.size - 1).coerceAtLeast(0)
+        size.y += gap * (layouts.size - 1).coerceAtLeast(0)
 
         return size
     }
 
-    fun resolveDimension(
+    private fun resolveDimension(
         dimension: UiDimension,
         desired: Float,
         available: Float,
     ): Float {
         return when (dimension) {
-            UiDimension.Auto -> minOf(desired, available)
+            UiDimension.Auto -> desired
             UiDimension.Fill -> available
-            is UiDimension.Fixed -> minOf(dimension.size, available)
+            is UiDimension.Fixed -> dimension.size
             is UiDimension.Ratio -> dimension.ratio * available
-        }
+        }.coerceIn(0.0f, available)
     }
 
-    fun arrange(
+    private fun resolveMinimum(
+        dimension: UiDimension,
+        available: Float,
+    ): Float {
+        return when (dimension) {
+            UiDimension.Auto -> 0.0f
+            UiDimension.Fill -> available
+            is UiDimension.Fixed -> dimension.size
+            is UiDimension.Ratio -> dimension.ratio * available
+        }.coerceAtLeast(0.0f)
+    }
+
+    private fun resolveMaximum(
+        dimension: UiDimension,
+        available: Float,
+    ): Float {
+        return when (dimension) {
+            UiDimension.Auto, UiDimension.Fill -> available
+            is UiDimension.Fixed -> dimension.size
+            is UiDimension.Ratio -> dimension.ratio * available
+        }.coerceAtLeast(0.0f)
+    }
+
+    private fun resolveSize(
+        dimension: UiDimension,
+        minimum: UiDimension,
+        maximum: UiDimension,
+        desired: Float,
+        available: Float,
+    ): Float {
+        val min = resolveMinimum(minimum, available)
+        val max = resolveMaximum(maximum, available)
+
+        val lower = min.coerceAtMost(max)
+        val upper = max.coerceAtLeast(lower)
+
+        return resolveDimension(
+            dimension,
+            desired,
+            available,
+        ).coerceIn(lower, upper)
+    }
+
+    private fun arrange(
         entity: Entity,
         position: Vector2f,
         size: Vector2f,
     ) {
+        if (!entity.enable) return
+
         val layout = entity.get<UiLayout>() ?: return
 
         layout.position.set(position)
         layout.size.set(size)
 
-        for (entity in entity.entities) {
-            // TODO: layout entity
+        val padding = layout.padding
+
+        val innerPosition = Vector2f(
+            position.x + padding.left,
+            position.y + padding.top,
+        )
+
+        val innerAvailable = Vector2f(
+            (size.x - padding.horizontal).coerceAtLeast(0.0f),
+            (size.y - padding.vertical).coerceAtLeast(0.0f),
+        )
+
+        val layouts =
+            entity.entities
+                .filter { it.enable }
+                .mapNotNull { entity -> entity.get<UiLayout>()?.let { entity to it } }
+
+        when (layout.direction) {
+            UiDirection.Horizontal -> arrangeHorizontal(
+                layouts,
+                innerPosition,
+                innerAvailable,
+                layout.gap,
+                layout.justify,
+                layout.align,
+            )
+
+            UiDirection.Vertical -> arrangeVertical(
+                layouts,
+                innerPosition,
+                innerAvailable,
+                layout.gap,
+                layout.justify,
+                layout.align,
+            )
         }
     }
 
-    fun arrangeHorizontal(
-        entities: List<Entity>,
-        availableWidth: Float,
+    private fun arrangeHorizontal(
+        layouts: List<Pair<Entity, UiLayout>>,
+        position: Vector2f,
+        available: Vector2f,
         gap: Float,
+        justify: UiAlign,
+        align: UiAlign,
     ) {
-        val fixedWidth = entities.sumOf {
-            val layout: UiLayout = it.get() ?: return@sumOf 0.0
+        if (layouts.isEmpty()) return
 
+        val totalGap = gap * (layouts.size - 1)
+
+        val fixedWidth = layouts.map { (_, layout) ->
             when (val width = layout.width) {
-                UiDimension.Fill -> 0.0
-                UiDimension.Auto -> layout.desiredSize.x.toDouble()
-                is UiDimension.Fixed -> width.size.toDouble()
-                is UiDimension.Ratio -> (availableWidth * width.ratio).toDouble()
+                UiDimension.Fill -> 0.0f
+                else -> resolveSize(
+                    width,
+                    layout.minWidth,
+                    layout.maxWidth,
+                    layout.desiredSize.x,
+                    available.x,
+                )
             }
-        }.toFloat()
+        }.sum()
 
-        val totalGap = gap * (entities.size - 1).coerceAtLeast(0)
+        val fillCount = layouts.count { (_, layout) -> layout.width == UiDimension.Fill }
 
-        val fillCount = entities.count {
-            it.get<UiLayout>()?.width == UiDimension.Fill
-        }
-
-        val remaining = (availableWidth - fixedWidth - totalGap)
+        val remaining = (available.x - fixedWidth - totalGap)
             .coerceAtLeast(0.0f)
 
-        val fillWidth = if (fillCount > 0) remaining / fillCount else 0.0f
+        val fillWidth =
+            if (fillCount > 0)
+                remaining / fillCount
+            else 0.0f
 
-        // Now arrange each child using its allocated width.
+        val widths = layouts.map { (_, layout) ->
+            resolveSize(
+                when (val width = layout.width) {
+                    UiDimension.Fill -> UiDimension.Fixed(fillWidth)
+                    else -> width
+                },
+                layout.minWidth,
+                layout.maxWidth,
+                layout.desiredSize.x,
+                available.x,
+            )
+        }
+
+        val occupiedWidth = widths.sum() + totalGap
+        val freeSpace = (available.x - occupiedWidth).coerceAtLeast(0.0f)
+
+        val (offset, spacing) = when (justify) {
+            UiAlign.Start -> 0.0f to gap
+            UiAlign.Center -> (freeSpace / 2.0f) to gap
+            UiAlign.End -> freeSpace to gap
+            UiAlign.SpaceBetween -> 0.0f to when (layouts.size) {
+                1 -> gap
+                else -> gap + freeSpace / (layouts.size - 1)
+            }
+        }
+
+        var xOffset = offset
+
+        for (i in layouts.indices) {
+            val (entity, layout) = layouts[i]
+            val width = widths[i]
+
+            val height = resolveSize(
+                layout.height,
+                layout.minHeight,
+                layout.maxHeight,
+                layout.desiredSize.y,
+                available.y,
+            )
+
+            val yOffset = when (align) {
+                UiAlign.Start, UiAlign.SpaceBetween -> 0.0f
+                UiAlign.Center -> (available.y - height) / 2.0f
+                UiAlign.End -> available.y - height
+            }
+
+            arrange(
+                entity,
+                Vector2f(position.x + xOffset, position.y + yOffset),
+                Vector2f(width, height),
+            )
+
+            xOffset += width + spacing
+        }
     }
 
-    fun draw(entity: Entity) {
+    private fun arrangeVertical(
+        layouts: List<Pair<Entity, UiLayout>>,
+        position: Vector2f,
+        available: Vector2f,
+        gap: Float,
+        justify: UiAlign,
+        align: UiAlign,
+    ) {
+        if (layouts.isEmpty()) return
+
+        val totalGap = gap * (layouts.size - 1)
+
+        val fixedHeight = layouts.map { (_, layout) ->
+            when (val height = layout.height) {
+                UiDimension.Fill -> 0.0f
+                else -> resolveSize(
+                    height,
+                    layout.minHeight,
+                    layout.maxHeight,
+                    layout.desiredSize.y,
+                    available.y,
+                )
+            }
+        }.sum()
+
+        val fillCount = layouts.count { (_, layout) -> layout.height == UiDimension.Fill }
+
+        val remaining = (available.y - fixedHeight - totalGap)
+            .coerceAtLeast(0.0f)
+
+        val fillHeight =
+            if (fillCount > 0)
+                remaining / fillCount
+            else 0.0f
+
+        val heights = layouts.map { (_, layout) ->
+            resolveSize(
+                when (val height = layout.height) {
+                    UiDimension.Fill -> UiDimension.Fixed(fillHeight)
+                    else -> height
+                },
+                layout.minHeight,
+                layout.maxHeight,
+                layout.desiredSize.y,
+                available.y,
+            )
+        }
+
+        val occupiedHeight = heights.sum() + totalGap
+        val freeSpace = (available.y - occupiedHeight).coerceAtLeast(0.0f)
+
+        val (offset, spacing) = when (justify) {
+            UiAlign.Start -> 0.0f to gap
+            UiAlign.Center -> (freeSpace / 2.0f) to gap
+            UiAlign.End -> freeSpace to gap
+            UiAlign.SpaceBetween -> 0.0f to when (layouts.size) {
+                1 -> gap
+                else -> gap + freeSpace / (layouts.size - 1)
+            }
+        }
+
+        var yOffset = offset
+
+        for (i in layouts.indices) {
+            val (entity, layout) = layouts[i]
+            val height = heights[i]
+
+            val width = resolveSize(
+                layout.width,
+                layout.minWidth,
+                layout.maxWidth,
+                layout.desiredSize.x,
+                available.x,
+            )
+
+            val xOffset = when (align) {
+                UiAlign.Start, UiAlign.SpaceBetween -> 0.0f
+                UiAlign.Center -> (available.x - width) / 2.0f
+                UiAlign.End -> available.x - width
+            }
+
+            arrange(
+                entity,
+                Vector2f(position.x + xOffset, position.y + yOffset),
+                Vector2f(width, height),
+            )
+
+            yOffset += height + spacing
+        }
+    }
+
+    private fun draw(
+        program: GlProgram,
+        mesh: Mesh,
+        viewport: Vector2f,
+        entity: Entity,
+    ) {
+        if (!entity.enable) return
+
         val layout: UiLayout = entity.get() ?: return
 
-        for (component in entity.components) {
-            when (component) {
-                is UiPanel -> {
-                    drawRect(
-                        layout.position,
-                        layout.size,
-                        component.background
+        when (val component: UiPanel? = entity.get()) {
+            null -> Unit
+            else -> {
+                drawRect(
+                    program,
+                    mesh,
+                    viewport,
+                    layout.position,
+                    layout.size,
+                    component.background?.value,
+                )
+            }
+        }
+
+        when (val component: UiText? = entity.get()) {
+            null -> Unit
+            else -> {
+                val text = component.text
+                val font = component.font
+
+                when {
+                    text == null || font == null -> Unit
+                    else -> drawText(
+                        font,
+                        viewport,
+                        text.value,
+                        Vector2f(
+                            layout.position.x + layout.padding.left,
+                            layout.position.y + layout.padding.top,
+                        ),
+                        component.scale,
+                        layout.size.x - layout.padding.horizontal,
+                        component.color
                     )
                 }
-
-                is UiText -> {
-                    when (val font = component.font) {
-                        null -> Unit
-                        else -> drawText(
-                            component.text,
-                            layout.position,
-                            font,
-                            component.scale,
-                            component.color
-                        )
-                    }
-                }
-
-                else -> Unit
             }
         }
 
         for (entity in entity.entities) {
-            draw(entity)
+            draw(
+                program,
+                mesh,
+                viewport,
+                entity,
+            )
         }
     }
 
-    fun drawRect(position: Vector2f, size: Vector2f, color: Vector4f) = Unit
-    fun drawText(text: String, position: Vector2f, font: Font, size: Float, color: Vector4f) {
+    private fun drawRect(
+        program: GlProgram,
+        mesh: Mesh,
+        viewport: Vector2f,
+        position: Vector2f,
+        size: Vector2f,
+        color: Vector4f?,
+    ) {
+        if (color == null) return
 
+        program.bind {
+            val projection = Matrix4f()
+            projection.ortho2D(0.0f, viewport.x, viewport.y, 0.0f)
+
+            val model = Matrix4f()
+            model.translate(
+                position.x,
+                position.y,
+                0.0f,
+            )
+            model.scale(size.x, size.y, 1.0f)
+
+            program.uniform("u_bound", 0)
+            program.uniform("u_color", color)
+            program.uniform("u_projection", false, projection)
+            program.uniform("u_model", false, model)
+
+            mesh.bind {
+                glDrawElements(
+                    GL_TRIANGLES,
+                    mesh.count,
+                    GL_UNSIGNED_INT,
+                    NULL,
+                )
+            }
+        }
     }
+
+    private fun drawText(
+        font: Font,
+        viewport: Vector2f,
+        text: String,
+        position: Vector2f,
+        scale: Float,
+        wrap: Float,
+        color: Vector4f,
+    ) = font.draw(
+        viewport.x,
+        viewport.y,
+        text,
+        position.x,
+        position.y,
+        scale,
+        wrap,
+        color,
+    )
 }
 
 fun scene(block: Scene.() -> Unit): Scene {

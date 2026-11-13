@@ -7,7 +7,7 @@ class Entity(
     val entity: Entity? = null,
 ) {
 
-    var enable: Boolean = false
+    var enable: Boolean = true
 
     val components = mutableListOf<Component>()
     val entities = mutableListOf<Entity>()

@@ -9,7 +9,9 @@ import org.houseofcards.engine.gl.GlShader
 import org.houseofcards.engine.gl.program
 import org.joml.Math.toRadians
 import org.joml.Matrix4f
+import org.joml.Vector2f
 import org.joml.Vector4f
+import org.lwjgl.glfw.GLFW
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.opengl.GL45.*
 import org.lwjgl.system.MemoryUtil.NULL
@@ -40,6 +42,7 @@ fun main() {
     lateinit var cubeMesh: Mesh
     lateinit var planeMesh: Mesh
 
+    lateinit var engine: Engine
     lateinit var window: Window
 
     var windowWidth = 0
@@ -56,71 +59,161 @@ fun main() {
         lateinit var entityNewGame: Entity
 
         entityMain = entity {
-            enable = true
-
             component(::UiRoot)
+            component(::UiLayout) {
+                this.direction = UiDirection.Vertical
+                this.gap = 20.0f
+                this.align = UiAlign.Center
+                this.justify = UiAlign.Center
+                this.padding = UiInset(20.0f)
+            }
 
             entity {
                 component(::UiLayout) {
-                    this.direction = UiDirection.Vertical
-                    this.gap = 20.0f
-                    this.align = UiAlign.Center
-                    this.justify = UiAlign.Center
+                    this.padding = UiInset(bottom = 20.0f)
+                }
+                component(::UiText) {
+                    this.text = getter("House of Cards")
+                    this.font = font
+                    this.scale = 2.5f
+                }
+            }
+
+            entity {
+                component(::UiLayout) {
+                    this.padding = UiInset(bottom = 40.0f)
+                }
+                component(::UiText) {
+                    this.text = getter { "FPS: ${engine.frequency}" }
+                    this.font = font
+                    this.scale = 0.5f
+                }
+            }
+
+            entity {
+                component(::UiLayout) {
+                    this.padding = UiInset(20.0f)
+                }
+                component(::UiPanel) {
+                    this.background = getter {
+                        if (this.entity.get<UiButton>()!!.hovered)
+                            Vector4f(0.5f)
+                        else
+                            Vector4f(0.2f)
+                    }
+                }
+                component(::UiText) {
+                    this.text = getter("Settings")
+                    this.font = font
+                }
+                component(::UiButton) {
+                    this.action = {
+                        entityMain.enable = false
+                        entitySettings.enable = true
+                    }
+                }
+            }
+
+            entity {
+                component(::UiLayout) {
+                    this.padding = UiInset(20.0f)
+                }
+                component(::UiPanel) {
+                    this.background = getter {
+                        if (this.entity.get<UiButton>()!!.hovered)
+                            Vector4f(0.5f)
+                        else
+                            Vector4f(0.2f)
+                    }
+                }
+                component(::UiText) {
+                    this.text = getter("New Game")
+                    this.font = font
+                }
+                component(::UiButton) {
+                    this.action = {
+                        entityMain.enable = false
+                        entityNewGame.enable = true
+                    }
+                }
+            }
+
+            entity {
+                component(::UiLayout) {
+                    this.padding = UiInset(20.0f)
+                }
+                component(::UiPanel) {
+                    this.background = getter {
+                        if (this.entity.get<UiButton>()!!.hovered)
+                            Vector4f(0.5f)
+                        else
+                            Vector4f(0.2f)
+                    }
+                }
+                component(::UiText) {
+                    this.text = getter("Exit Game")
+                    this.font = font
+                }
+                component(::UiButton) {
+                    this.action = { engine -> engine.interrupt() }
+                }
+            }
+        }
+
+        entitySettings = entity {
+            enable = false
+
+            component(::UiRoot)
+            component(::UiLayout) {
+                this.direction = UiDirection.Vertical
+                this.gap = 20.0f
+                this.width = UiDimension.Fill
+                this.height = UiDimension.Fill
+                this.padding = UiInset(20.0f)
+            }
+            component(::UiPanel)
+
+            entity {
+                component(::UiLayout) {
+                    this.direction = UiDirection.Horizontal
+                    this.width = UiDimension.Fill
+                    this.justify = UiAlign.SpaceBetween
                 }
                 component(::UiPanel)
 
                 entity {
                     component(::UiLayout)
                     component(::UiText) {
-                        this.text = "House of Cards"
+                        this.text = getter("Settings")
                         this.font = font
-                        this.scale = 2.5f
+                        this.scale = 2.0f
                     }
                 }
 
                 entity {
-                    component(::UiLayout)
+                    component(::UiLayout) {
+                        this.padding = UiInset(20.0f)
+                    }
+                    component(::UiPanel) {
+                        this.background = getter {
+                            if (this.entity.get<UiButton>()!!.hovered)
+                                Vector4f(0.5f)
+                            else
+                                Vector4f(0.2f)
+                        }
+                    }
                     component(::UiText) {
-                        this.text = "Settings"
+                        this.text = getter("Back")
                         this.font = font
                     }
                     component(::UiButton) {
                         this.action = {
-                            entityMain.enable = false
-                            entitySettings.enable = true
+                            entityMain.enable = true
+                            entitySettings.enable = false
                         }
-                    }
-                }
-
-                entity {
-                    component(::UiLayout)
-                    component(::UiText) {
-                        this.text = "New Game"
-                        this.font = font
-                    }
-                    component(::UiButton) {
-                        this.action = {
-                            entityMain.enable = false
-                            entityNewGame.enable = true
-                        }
-                    }
-                }
-
-                entity {
-                    component(::UiLayout)
-                    component(::UiText) {
-                        this.text = "Exit Game"
-                        this.font = font
-                    }
-                    component(::UiButton) {
-                        this.action = { engine -> engine.interrupt() }
                     }
                 }
             }
-        }
-
-        entitySettings = entity {
-            component(::UiRoot)
 
             entity {
                 component(::UiLayout) {
@@ -132,62 +225,72 @@ fun main() {
                 component(::UiPanel)
 
                 entity {
-                    component(::UiLayout) {
-                        this.direction = UiDirection.Horizontal
-                        this.width = UiDimension.Fill
-                    }
-                    component(::UiPanel)
-
-                    entity {
-                        component(::UiLayout)
-                        component(::UiText) {
-                            this.text = "Back"
-                            this.font = font
-                        }
-                        component(::UiButton) {
-                            this.action = {
-                                entityMain.enable = true
-                                entitySettings.enable = false
-                            }
-                        }
-                    }
-
-                    entity {
-                        component(::UiLayout)
-                        component(::UiText) {
-                            this.text = "Settings"
-                            this.font = font
-                            this.scale = 2.0f
-                        }
-                    }
-                }
-
-                entity {
-                    component(::UiLayout) {
-                        this.direction = UiDirection.Vertical
-                        this.gap = 20.0f
-                        this.width = UiDimension.Fill
-                        this.height = UiDimension.Fill
-                    }
-                    component(::UiPanel)
-
-                    entity {
-                        component(::UiLayout)
-                        component(::UiText) {
-                            this.text = "TODO"
-                            this.font = font
-                        }
+                    component(::UiLayout)
+                    component(::UiText) {
+                        this.text = getter("TODO")
+                        this.font = font
                     }
                 }
             }
         }
 
         entityNewGame = entity {
+            enable = false
+
             component(::UiRoot)
+            component(::UiLayout) {
+                this.direction = UiDirection.Vertical
+                this.gap = 20.0f
+                this.width = UiDimension.Fill
+                this.height = UiDimension.Fill
+                this.padding = UiInset(20.0f)
+            }
+            component(::UiPanel)
 
             entity {
                 component(::UiLayout) {
-                    this.direction = UiDirection.Vertical
+                    this.direction = UiDirection.Horizontal
+                    this.width = UiDimension.Fill
+                    this.justify = UiAlign.SpaceBetween
+                }
+
+                entity {
+                    component(::UiLayout)
+                    component(::UiText) {
+                        this.text = getter("Select your Hero")
+                        this.font = font
+                        this.scale = 2.0f
+                    }
+                }
+
+                entity {
+                    component(::UiLayout) {
+                        this.padding = UiInset(20.0f)
+                    }
+                    component(::UiPanel) {
+                        this.background = getter {
+                            if (this.entity.get<UiButton>()!!.hovered)
+                                Vector4f(0.5f)
+                            else
+                                Vector4f(0.2f)
+                        }
+                    }
+                    component(::UiText) {
+                        this.text = getter("Back")
+                        this.font = font
+                    }
+                    component(::UiButton) {
+                        this.action = {
+                            entityMain.enable = true
+                            entityNewGame.enable = false
+                        }
+                    }
+                }
+            }
+
+            entity {
+                component(::UiLayout) {
+                    this.direction = UiDirection.Horizontal
                     this.gap = 20.0f
                     this.width = UiDimension.Fill
                     this.height = UiDimension.Fill
@@ -196,77 +299,90 @@ fun main() {
 
                 entity {
                     component(::UiLayout) {
-                        this.direction = UiDirection.Horizontal
+                        this.padding = UiInset(20.0f)
                         this.width = UiDimension.Fill
+                        this.height = UiDimension.Fill
+                        this.justify = UiAlign.Center
+                        this.align = UiAlign.Center
                     }
-                    component(::UiPanel)
+                    component(::UiPanel) {
+                        this.background = getter {
+                            if (this.entity.get<UiButton>()!!.hovered)
+                                Vector4f(0.5f)
+                            else
+                                Vector4f(0.2f)
+                        }
+                    }
+                    component(::UiButton) {
+                        this.action = { println("select hero 1") }
+                    }
 
                     entity {
                         component(::UiLayout)
                         component(::UiText) {
-                            this.text = "Back"
+                            this.text = getter("Hero 1")
                             this.font = font
-                        }
-                        component(::UiButton) {
-                            this.action = {
-                                entityMain.enable = true
-                                entityNewGame.enable = false
-                            }
-                        }
-                    }
-
-                    entity {
-                        component(::UiLayout)
-                        component(::UiText) {
-                            this.text = "Select your Hero"
-                            this.font = font
-                            this.scale = 2.0f
+                            this.scale = 1.5f
                         }
                     }
                 }
 
                 entity {
                     component(::UiLayout) {
-                        this.direction = UiDirection.Horizontal
-                        this.gap = 20.0f
+                        this.padding = UiInset(20.0f)
                         this.width = UiDimension.Fill
                         this.height = UiDimension.Fill
+                        this.justify = UiAlign.Center
+                        this.align = UiAlign.Center
                     }
-                    component(::UiPanel)
-
-                    entity {
-                        component(::UiLayout)
-                        component(::UiText) {
-                            this.text = "Hero 1"
-                            this.font = font
-                            this.scale = 1.5f
-                        }
-                        component(::UiButton) {
-                            this.action = { println("select hero 1") }
+                    component(::UiPanel) {
+                        this.background = getter {
+                            if (this.entity.get<UiButton>()!!.hovered)
+                                Vector4f(0.5f)
+                            else
+                                Vector4f(0.2f)
                         }
                     }
-
-                    entity {
-                        component(::UiLayout)
-                        component(::UiText) {
-                            this.text = "Hero 2"
-                            this.font = font
-                            this.scale = 1.5f
-                        }
-                        component(::UiButton) {
-                            this.action = { println("select hero 2") }
-                        }
+                    component(::UiButton) {
+                        this.action = { println("select hero 2") }
                     }
 
                     entity {
                         component(::UiLayout)
                         component(::UiText) {
-                            this.text = "Hero 3"
+                            this.text = getter("Hero 2")
                             this.font = font
                             this.scale = 1.5f
                         }
-                        component(::UiButton) {
-                            this.action = { println("select hero 3") }
+                    }
+                }
+
+                entity {
+                    component(::UiLayout) {
+                        this.padding = UiInset(20.0f)
+                        this.width = UiDimension.Fill
+                        this.height = UiDimension.Fill
+                        this.justify = UiAlign.Center
+                        this.align = UiAlign.Center
+                    }
+                    component(::UiPanel) {
+                        this.background = getter {
+                            if (this.entity.get<UiButton>()!!.hovered)
+                                Vector4f(0.5f)
+                            else
+                                Vector4f(0.2f)
+                        }
+                    }
+                    component(::UiButton) {
+                        this.action = { println("select hero 3") }
+                    }
+
+                    entity {
+                        component(::UiLayout)
+                        component(::UiText) {
+                            this.text = getter("Hero 3")
+                            this.font = font
+                            this.scale = 1.5f
                         }
                     }
                 }
@@ -274,7 +390,7 @@ fun main() {
         }
     }
 
-    val engine = engine {
+    engine = engine {
         onStart { engine ->
             windowWidth = 1920
             windowHeight = 1080
@@ -297,7 +413,7 @@ fun main() {
                 show()
             }
 
-            getSystemResourceAsStream("font/gothic3.ttf")?.use { font.load(it, 48) }
+            getSystemResourceAsStream("font/montserrat.ttf")?.use { font.load(it, 36) }
                 ?: error("failed to get font resource")
 
             glEnable(GL_DEBUG_OUTPUT)
@@ -405,26 +521,26 @@ fun main() {
             val gothicSize = font.measure(gothic, gothicScale, gothicWrap)
 
             font.draw(
-                windowWidth,
-                windowHeight,
+                windowWidth.toFloat(),
+                windowHeight.toFloat(),
                 text,
                 0.0f,
-                textSize.y,
+                windowHeight.toFloat() - textSize.y,
                 textScale,
             )
 
             font.draw(
-                windowWidth,
-                windowHeight,
+                windowWidth.toFloat(),
+                windowHeight.toFloat(),
                 fps,
                 0.0f,
-                windowHeight.toFloat(),
+                0.0f,
                 fpsScale,
             )
 
             program.bind {
                 val projection = Matrix4f()
-                projection.ortho2D(0.0f, windowWidth.toFloat(), 0.0f, windowHeight.toFloat())
+                projection.ortho2D(0.0f, windowWidth.toFloat(), windowHeight.toFloat(), 0.0f)
 
                 val model = Matrix4f()
                 model.translate(
@@ -450,14 +566,36 @@ fun main() {
             }
 
             font.draw(
-                windowWidth,
-                windowHeight,
+                windowWidth.toFloat(),
+                windowHeight.toFloat(),
                 gothic,
                 windowWidth * 0.5f - gothicSize.x * 0.5f,
-                windowHeight * 0.5f + gothicSize.y * 0.5f,
+                windowHeight * 0.5f - gothicSize.y * 0.5f,
                 gothicScale,
                 gothicWrap,
                 Vector4f(1.0f, 0.0f, 0.0f, 1.0f),
+            )
+
+            glDisable(GL_BLEND)
+        }
+
+        val menu = layer { engine ->
+            glEnable(GL_BLEND)
+
+            glBlendEquation(GL_FUNC_ADD)
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+
+            val viewport = Vector2f(windowWidth.toFloat(), windowHeight.toFloat())
+
+            val cursor = window.getCursorPosition()
+            val click = window.isMouseDown(GLFW.GLFW_MOUSE_BUTTON_LEFT)
+
+            sceneMenu.layout(viewport)
+            sceneMenu.interact(engine, cursor, click)
+            sceneMenu.draw(
+                program,
+                planeMesh,
+                viewport,
             )
 
             glDisable(GL_BLEND)
@@ -485,10 +623,18 @@ fun main() {
                 else
                     enable(ui)
             }
+
+            if (window.isKeyPress("x")) {
+                if (active(menu))
+                    disable(menu)
+                else
+                    enable(menu)
+            }
         }
 
         enable(background)
-        enable(scene)
+        // enable(scene)
+        enable(menu)
     }
 
     engine.use(Engine::run)

@@ -5,6 +5,21 @@ import org.houseofcards.engine.Font
 import org.joml.Vector2f
 import org.joml.Vector4f
 
+interface Getter<T> {
+    val value: T
+}
+
+fun <T> getter(value: T): Getter<T> =
+    object : Getter<T> {
+        override val value: T = value
+    }
+
+fun <T> getter(block: () -> T): Getter<T> =
+    object : Getter<T> {
+        override val value: T
+            get() = block()
+    }
+
 class UiConstraints(
     val minWidth: Float = 0.0f,
     val minHeight: Float = 0.0f,
@@ -54,6 +69,7 @@ enum class UiAlign {
     Start,
     Center,
     End,
+    SpaceBetween,
 }
 
 sealed interface UiDimension {
@@ -89,37 +105,43 @@ class UiLayout(
     val desiredSize = Vector2f()
     val position = Vector2f()
     val size = Vector2f()
+
+    val horizontal get() = position.x..position.x + size.x
+    val vertical get() = position.y..position.y + size.y
 }
 
 class UiPanel(
     override val entity: Entity,
 ) : Component {
 
-    val background: Vector4f = Vector4f()
+    var background: Getter<Vector4f>? = null
 }
 
 class UiText(
     override val entity: Entity,
 ) : Component, UiMeasurable {
 
-    var text: String = ""
+    var text: Getter<String>? = null
     var font: Font? = null
     var scale: Float = 1.0f
-    val color: Vector4f = Vector4f(0.0f, 0.0f, 0.0f, 1.0f)
+    val color: Vector4f = Vector4f(1.0f)
 
     override fun measure(constraints: UiConstraints): UiMeasureResult {
-        return when (val font = font) {
-            null -> UiMeasureResult(
+        val text = text
+        val font = font
+
+        return when {
+            text == null || font == null -> UiMeasureResult(
                 constraints.minWidth,
                 constraints.minHeight,
             )
 
             else -> {
-                val size = font.measure(text, scale, constraints.maxWidth)
+                val size = font.measure(text.value, scale, constraints.maxWidth)
 
                 UiMeasureResult(
-                    minOf(size.x, constraints.minWidth),
-                    minOf(size.y, constraints.minHeight),
+                    size.x.coerceIn(constraints.minWidth, constraints.maxWidth),
+                    size.y.coerceIn(constraints.minHeight, constraints.maxHeight),
                 )
             }
         }

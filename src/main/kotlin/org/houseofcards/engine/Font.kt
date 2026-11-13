@@ -171,8 +171,8 @@ class Font : AutoCloseable {
 
             wrapS(GlTexture.Wrap.ClampToEdge)
             wrapT(GlTexture.Wrap.ClampToEdge)
-            minFilter(GlTexture.Filter.Linear)
-            magFilter(GlTexture.Filter.Linear)
+            minFilter(GlTexture.Filter.Nearest)
+            magFilter(GlTexture.Filter.Nearest)
         }
 
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
@@ -183,16 +183,7 @@ class Font : AutoCloseable {
         for ((slot, entry) in mapping.entries.withIndex()) {
             val (cp, idx) = entry
 
-            require(
-                FT_Load_Glyph(
-                    face,
-                    idx,
-                    FT_LOAD_DEFAULT
-                            or FT_LOAD_RENDER
-                            or FT_LOAD_NO_AUTOHINT
-                            or FT_LOAD_NO_HINTING,
-                ) == 0
-            )
+            require(FT_Load_Glyph(face, idx, FT_LOAD_DEFAULT or FT_LOAD_RENDER) == 0)
 
             val glyph = face.glyph()
             requireNotNull(glyph)
@@ -288,7 +279,7 @@ class Font : AutoCloseable {
         val size = Vector2f()
         for ((_, line) in lines) {
             size.x = maxOf(size.x, line.x)
-            size.y += line.y
+            size.y += line.y * lineScale
         }
 
         return size.mul(scale)
@@ -297,7 +288,10 @@ class Font : AutoCloseable {
     fun measureLine(
         text: String,
     ): Vector2f {
-        val line = Vector2f()
+        if (text.isEmpty()) return Vector2f()
+
+        var lineWidth = 0.0f
+        var lineHeight = 0.0f
 
         for (cp in text.codePoints()) {
             val str = String(intArrayOf(cp), 0, 1)
@@ -305,14 +299,11 @@ class Font : AutoCloseable {
             val data = chars[cp]
                 ?: error("missing char data for '$str'")
 
-            val width = data.advance.x
-            val height = data.size.y
-
-            line.x += width
-            line.y = maxOf(line.y, height)
+            lineWidth += data.advance.x
+            lineHeight = maxOf(lineHeight, data.size.y, data.bearing.y)
         }
 
-        return line
+        return Vector2f(lineWidth, lineHeight)
     }
 
     fun measureLines(
@@ -326,36 +317,46 @@ class Font : AutoCloseable {
         var lineHeight = 0.0f
 
         for (cp in text.codePoints()) {
+            if (cp == '\n'.code) {
+                lines += lineText to Vector2f(
+                    lineWidth,
+                    lineHeight,
+                )
+
+                lineText = ""
+                lineWidth = 0.0f
+                lineHeight = 0.0f
+
+                continue
+            }
+
             val str = String(intArrayOf(cp), 0, 1)
 
             val data = chars[cp]
                 ?: error("missing char data for '$str'")
 
-            val width = data.advance.x
-            val height = data.size.y
+            val next = lineWidth + data.advance.x
 
-            val next = lineWidth + width
-
-            if (next >= wrap) {
+            if (next > wrap) {
                 lines += lineText to Vector2f(
                     lineWidth,
-                    lineHeight * lineScale,
+                    lineHeight,
                 )
 
                 lineText = str
-                lineWidth = width
-                lineHeight = height
+                lineWidth = data.advance.x
+                lineHeight = maxOf(data.size.y, data.bearing.y)
             } else {
                 lineText += str
                 lineWidth = next
-                lineHeight = maxOf(lineHeight, height)
+                lineHeight = maxOf(lineHeight, data.size.y, data.bearing.y)
             }
         }
 
         if (lineWidth != 0.0f) {
             lines += lineText to Vector2f(
                 lineWidth,
-                lineHeight * lineScale,
+                lineHeight,
             )
         }
 
@@ -363,8 +364,8 @@ class Font : AutoCloseable {
     }
 
     fun draw(
-        windowWidth: Int,
-        windowHeight: Int,
+        windowWidth: Float,
+        windowHeight: Float,
         text: String,
         x: Float,
         y: Float,
@@ -382,18 +383,18 @@ class Font : AutoCloseable {
                 windowHeight,
                 text,
                 x,
-                y + offsetY * scale,
+                y + offsetY,
                 scale,
                 color,
             )
 
-            offsetY -= line.y
+            offsetY += line.y * lineScale * scale
         }
     }
 
     fun drawLine(
-        windowWidth: Int,
-        windowHeight: Int,
+        windowWidth: Float,
+        windowHeight: Float,
         text: String,
         x: Float,
         y: Float,
@@ -420,8 +421,8 @@ class Font : AutoCloseable {
                 val l = offsetX + data.bearing.x
                 val r = l + data.size.x
 
-                val t = -line.y + data.bearing.y
-                val b = t - data.size.y
+                val t = line.y * lineScale - data.bearing.y
+                val b = t + data.size.y
 
                 val base = i * 4
                 val elementBase = i * 6
@@ -429,20 +430,20 @@ class Font : AutoCloseable {
                 ++i
 
                 vertices[base + 0] = CharVertex(
-                    Vector2f(l, b),
-                    Vector2f(data.texture.left, data.texture.bottom),
-                )
-                vertices[base + 1] = CharVertex(
                     Vector2f(l, t),
                     Vector2f(data.texture.left, data.texture.top),
                 )
-                vertices[base + 2] = CharVertex(
-                    Vector2f(r, t),
-                    Vector2f(data.texture.right, data.texture.top),
+                vertices[base + 1] = CharVertex(
+                    Vector2f(l, b),
+                    Vector2f(data.texture.left, data.texture.bottom),
                 )
-                vertices[base + 3] = CharVertex(
+                vertices[base + 2] = CharVertex(
                     Vector2f(r, b),
                     Vector2f(data.texture.right, data.texture.bottom),
+                )
+                vertices[base + 3] = CharVertex(
+                    Vector2f(r, t),
+                    Vector2f(data.texture.right, data.texture.top),
                 )
 
                 elements[elementBase + 0] = base + 0
@@ -492,7 +493,7 @@ class Font : AutoCloseable {
             model.scale(scale, scale, 1.0f)
 
             val projection = Matrix4f()
-            projection.ortho2D(0.0f, windowWidth.toFloat(), 0.0f, windowHeight.toFloat())
+            projection.ortho2D(0.0f, windowWidth, windowHeight, 0.0f)
 
             program.uniform("u_model", false, model)
             program.uniform("u_projection", false, projection)
@@ -501,7 +502,12 @@ class Font : AutoCloseable {
 
             texture.bind(0) {
                 mesh.bind {
-                    glDrawElements(GL_TRIANGLES, mesh.count, GL_UNSIGNED_INT, NULL)
+                    glDrawElements(
+                        GL_TRIANGLES,
+                        mesh.count,
+                        GL_UNSIGNED_INT,
+                        NULL,
+                    )
                 }
             }
         }
