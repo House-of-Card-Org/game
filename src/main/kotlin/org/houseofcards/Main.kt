@@ -38,7 +38,8 @@ fun main() {
     val plane = getSystemResourceAsStream("object/plane.obj")?.use { ObjectFile.load(it) }
     requireNotNull(plane)
 
-    lateinit var program: GlProgram
+    lateinit var primaryProgram: GlProgram
+    lateinit var flatProgram: GlProgram
     lateinit var cubeMesh: Mesh
     lateinit var planeMesh: Mesh
 
@@ -66,6 +67,9 @@ fun main() {
                 this.align = UiAlign.Center
                 this.justify = UiAlign.Center
                 this.padding = UiInset(20.0f)
+            }
+            component(::UiPanel) {
+                this.background = getter(Vector4f(0.0f, 0.0f, 0.0f, 0.5f))
             }
 
             entity {
@@ -171,7 +175,9 @@ fun main() {
                 this.height = UiDimension.Fill
                 this.padding = UiInset(20.0f)
             }
-            component(::UiPanel)
+            component(::UiPanel) {
+                this.background = getter(Vector4f(0.0f, 0.0f, 0.0f, 0.5f))
+            }
 
             entity {
                 component(::UiLayout) {
@@ -245,7 +251,9 @@ fun main() {
                 this.height = UiDimension.Fill
                 this.padding = UiInset(20.0f)
             }
-            component(::UiPanel)
+            component(::UiPanel) {
+                this.background = getter(Vector4f(0.0f, 0.0f, 0.0f, 0.5f))
+            }
 
             entity {
                 component(::UiLayout) {
@@ -419,7 +427,7 @@ fun main() {
             glEnable(GL_DEBUG_OUTPUT)
             glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS)
 
-            program = program {
+            primaryProgram = program {
                 attach(GlShader.Type.Vertex) {
                     val string = getSystemResourceAsStream("shader/primary.vertex.glsl")
                         ?.use { it.bufferedReader().readText() }
@@ -447,7 +455,7 @@ fun main() {
         }
 
         onStop {
-            program.close()
+            primaryProgram.close()
             cubeMesh.close()
             planeMesh.close()
 
@@ -469,7 +477,7 @@ fun main() {
             glBlendEquation(GL_FUNC_ADD)
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
-            program.bind {
+            primaryProgram.bind {
                 val a = windowWidth.toFloat() / windowHeight.toFloat()
 
                 val projection = Matrix4f()
@@ -481,11 +489,11 @@ fun main() {
                 model.rotate(angleX.toFloat(), 1f, 0f, 0f)
                 model.translate(-0.5f, -0.5f, -0.5f)
 
-                program.uniform("u_projection", false, projection)
-                program.uniform("u_model", false, model)
+                primaryProgram.uniform("u_projection", false, projection)
+                primaryProgram.uniform("u_model", false, model)
 
-                program.uniform("u_bound", 0)
-                program.uniform("u_color", Vector4f(1.0f))
+                primaryProgram.uniform("u_bound", 0)
+                primaryProgram.uniform("u_color", Vector4f(1.0f))
 
                 cubeMesh.bind {
                     glDrawElements(
@@ -538,7 +546,7 @@ fun main() {
                 fpsScale,
             )
 
-            program.bind {
+            primaryProgram.bind {
                 val projection = Matrix4f()
                 projection.ortho2D(0.0f, windowWidth.toFloat(), windowHeight.toFloat(), 0.0f)
 
@@ -550,10 +558,10 @@ fun main() {
                 )
                 model.scale(gothicSize.x, gothicSize.y, 1.0f)
 
-                program.uniform("u_bound", 0)
-                program.uniform("u_color", Vector4f(1.0f, 1.0f, 1.0f, 0.5f))
-                program.uniform("u_projection", false, projection)
-                program.uniform("u_model", false, model)
+                primaryProgram.uniform("u_bound", 0)
+                primaryProgram.uniform("u_color", Vector4f(1.0f, 1.0f, 1.0f, 0.5f))
+                primaryProgram.uniform("u_projection", false, projection)
+                primaryProgram.uniform("u_model", false, model)
 
                 planeMesh.bind {
                     glDrawElements(
@@ -593,7 +601,7 @@ fun main() {
             sceneMenu.layout(viewport)
             sceneMenu.interact(engine, cursor, click)
             sceneMenu.draw(
-                program,
+                primaryProgram,
                 planeMesh,
                 viewport,
             )
@@ -633,7 +641,7 @@ fun main() {
         }
 
         enable(background)
-        // enable(scene)
+        enable(scene)
         enable(menu)
     }
 
