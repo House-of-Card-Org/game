@@ -40,6 +40,7 @@ fun main() {
 
     lateinit var primaryProgram: GlProgram
     lateinit var flatProgram: GlProgram
+
     lateinit var cubeMesh: Mesh
     lateinit var planeMesh: Mesh
 
@@ -107,13 +108,13 @@ fun main() {
                     }
                 }
                 component(::UiText) {
-                    this.text = getter("Settings")
+                    this.text = getter("New Game")
                     this.font = font
                 }
                 component(::UiButton) {
                     this.action = {
                         entityMain.enable = false
-                        entitySettings.enable = true
+                        entityNewGame.enable = true
                     }
                 }
             }
@@ -131,13 +132,13 @@ fun main() {
                     }
                 }
                 component(::UiText) {
-                    this.text = getter("New Game")
+                    this.text = getter("Settings")
                     this.font = font
                 }
                 component(::UiButton) {
                     this.action = {
                         entityMain.enable = false
-                        entityNewGame.enable = true
+                        entitySettings.enable = true
                     }
                 }
             }
@@ -164,84 +165,8 @@ fun main() {
             }
         }
 
-        entitySettings = entity {
-            enable = false
-
-            component(::UiRoot)
-            component(::UiLayout) {
-                this.direction = UiDirection.Vertical
-                this.gap = 20.0f
-                this.width = UiDimension.Fill
-                this.height = UiDimension.Fill
-                this.padding = UiInset(20.0f)
-            }
-            component(::UiPanel) {
-                this.background = getter(Vector4f(0.0f, 0.0f, 0.0f, 0.5f))
-            }
-
-            entity {
-                component(::UiLayout) {
-                    this.direction = UiDirection.Horizontal
-                    this.width = UiDimension.Fill
-                    this.justify = UiAlign.SpaceBetween
-                }
-                component(::UiPanel)
-
-                entity {
-                    component(::UiLayout)
-                    component(::UiText) {
-                        this.text = getter("Settings")
-                        this.font = font
-                        this.scale = 2.0f
-                    }
-                }
-
-                entity {
-                    component(::UiLayout) {
-                        this.padding = UiInset(20.0f)
-                    }
-                    component(::UiPanel) {
-                        this.background = getter {
-                            if (this.entity.get<UiButton>()!!.hovered)
-                                Vector4f(0.5f)
-                            else
-                                Vector4f(0.2f)
-                        }
-                    }
-                    component(::UiText) {
-                        this.text = getter("Back")
-                        this.font = font
-                    }
-                    component(::UiButton) {
-                        this.action = {
-                            entityMain.enable = true
-                            entitySettings.enable = false
-                        }
-                    }
-                }
-            }
-
-            entity {
-                component(::UiLayout) {
-                    this.direction = UiDirection.Vertical
-                    this.gap = 20.0f
-                    this.width = UiDimension.Fill
-                    this.height = UiDimension.Fill
-                }
-                component(::UiPanel)
-
-                entity {
-                    component(::UiLayout)
-                    component(::UiText) {
-                        this.text = getter("TODO")
-                        this.font = font
-                    }
-                }
-            }
-        }
-
         entityNewGame = entity {
-            enable = false
+            this.enable = false
 
             component(::UiRoot)
             component(::UiLayout) {
@@ -396,12 +321,88 @@ fun main() {
                 }
             }
         }
+
+        entitySettings = entity {
+            this.enable = false
+
+            component(::UiRoot)
+            component(::UiLayout) {
+                this.direction = UiDirection.Vertical
+                this.gap = 20.0f
+                this.width = UiDimension.Fill
+                this.height = UiDimension.Fill
+                this.padding = UiInset(20.0f)
+            }
+            component(::UiPanel) {
+                this.background = getter(Vector4f(0.0f, 0.0f, 0.0f, 0.5f))
+            }
+
+            entity {
+                component(::UiLayout) {
+                    this.direction = UiDirection.Horizontal
+                    this.width = UiDimension.Fill
+                    this.justify = UiAlign.SpaceBetween
+                }
+                component(::UiPanel)
+
+                entity {
+                    component(::UiLayout)
+                    component(::UiText) {
+                        this.text = getter("Settings")
+                        this.font = font
+                        this.scale = 2.0f
+                    }
+                }
+
+                entity {
+                    component(::UiLayout) {
+                        this.padding = UiInset(20.0f)
+                    }
+                    component(::UiPanel) {
+                        this.background = getter {
+                            if (this.entity.get<UiButton>()!!.hovered)
+                                Vector4f(0.5f)
+                            else
+                                Vector4f(0.2f)
+                        }
+                    }
+                    component(::UiText) {
+                        this.text = getter("Back")
+                        this.font = font
+                    }
+                    component(::UiButton) {
+                        this.action = {
+                            entityMain.enable = true
+                            entitySettings.enable = false
+                        }
+                    }
+                }
+            }
+
+            entity {
+                component(::UiLayout) {
+                    this.direction = UiDirection.Vertical
+                    this.gap = 20.0f
+                    this.width = UiDimension.Fill
+                    this.height = UiDimension.Fill
+                }
+                component(::UiPanel)
+
+                entity {
+                    component(::UiLayout)
+                    component(::UiText) {
+                        this.text = getter("TODO")
+                        this.font = font
+                    }
+                }
+            }
+        }
     }
 
     engine = engine {
         onStart { engine ->
-            windowWidth = 1920
-            windowHeight = 1080
+            windowWidth = 1000
+            windowHeight = 600
 
             window = engine.window(windowWidth, windowHeight, "Hello world!") {
                 setSwapInterval(1)
@@ -421,7 +422,7 @@ fun main() {
                 show()
             }
 
-            getSystemResourceAsStream("font/montserrat.ttf")?.use { font.load(it, 36) }
+            getSystemResourceAsStream("font/gothic3.ttf")?.use { font.load(it, 64, 0.5f) }
                 ?: error("failed to get font resource")
 
             glEnable(GL_DEBUG_OUTPUT)
@@ -450,12 +451,37 @@ fun main() {
                 validate()
             }
 
+            flatProgram = program {
+                attach(GlShader.Type.Vertex) {
+                    val string = getSystemResourceAsStream("shader/primary.vertex.glsl")
+                        ?.use { it.bufferedReader().readText() }
+                        ?: error("failed to get shader resource")
+
+                    source(string)
+                    compile()
+                }
+
+                attach(GlShader.Type.Fragment) {
+                    val string = getSystemResourceAsStream("shader/flat.fragment.glsl")
+                        ?.use { it.bufferedReader().readText() }
+                        ?: error("failed to get shader resource")
+
+                    source(string)
+                    compile()
+                }
+
+                link()
+                validate()
+            }
+
             cubeMesh = cube.generate()
             planeMesh = plane.generate()
         }
 
         onStop {
             primaryProgram.close()
+            flatProgram.close()
+
             cubeMesh.close()
             planeMesh.close()
 
@@ -546,7 +572,7 @@ fun main() {
                 fpsScale,
             )
 
-            primaryProgram.bind {
+            flatProgram.bind {
                 val projection = Matrix4f()
                 projection.ortho2D(0.0f, windowWidth.toFloat(), windowHeight.toFloat(), 0.0f)
 
@@ -558,10 +584,10 @@ fun main() {
                 )
                 model.scale(gothicSize.x, gothicSize.y, 1.0f)
 
-                primaryProgram.uniform("u_bound", 0)
-                primaryProgram.uniform("u_color", Vector4f(1.0f, 1.0f, 1.0f, 0.5f))
-                primaryProgram.uniform("u_projection", false, projection)
-                primaryProgram.uniform("u_model", false, model)
+                flatProgram.uniform("u_projection", false, projection)
+                flatProgram.uniform("u_model", false, model)
+
+                flatProgram.uniform("u_color", Vector4f(0.0f, 0.0f, 0.0f, 0.5f))
 
                 planeMesh.bind {
                     glDrawElements(
@@ -601,7 +627,7 @@ fun main() {
             sceneMenu.layout(viewport)
             sceneMenu.interact(engine, cursor, click)
             sceneMenu.draw(
-                primaryProgram,
+                flatProgram,
                 planeMesh,
                 viewport,
             )

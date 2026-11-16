@@ -91,6 +91,7 @@ class Font : AutoCloseable {
     fun load(
         data: ByteBuffer,
         fontSize: Int,
+        scale: Float = 1.0f,
         faceIndex: Long = 0L,
     ) {
         val library = MemoryStack.stackPush().use { frame ->
@@ -159,7 +160,7 @@ class Font : AutoCloseable {
         atlasWidth = tileCountRoot * maxBitmapWidth
         atlasHeight = tileCountRoot * maxBitmapRows
 
-        val scale = 1.0f / 64.0f
+        val inv = 1.0f / 64.0f
 
         texture = texture(GlTexture.Target.Texture2D) {
             storage(
@@ -172,7 +173,7 @@ class Font : AutoCloseable {
             wrapS(GlTexture.Wrap.ClampToEdge)
             wrapT(GlTexture.Wrap.ClampToEdge)
             minFilter(GlTexture.Filter.Nearest)
-            magFilter(GlTexture.Filter.Nearest)
+            magFilter(GlTexture.Filter.Linear)
         }
 
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
@@ -183,7 +184,7 @@ class Font : AutoCloseable {
         for ((slot, entry) in mapping.entries.withIndex()) {
             val (cp, idx) = entry
 
-            require(FT_Load_Glyph(face, idx, FT_LOAD_DEFAULT or FT_LOAD_RENDER) == 0)
+            require(FT_Load_Glyph(face, idx, FT_LOAD_DEFAULT or FT_LOAD_RENDER or FT_LOAD_FORCE_AUTOHINT) == 0)
 
             val glyph = face.glyph()
             requireNotNull(glyph)
@@ -205,16 +206,16 @@ class Font : AutoCloseable {
             chars[cp] = CharData(
                 Rect(tx, ty, tx + r, ty + b),
                 Vector2f(
-                    bitmapWidth.toFloat(),
-                    bitmapRows.toFloat(),
+                    bitmapWidth.toFloat() * scale,
+                    bitmapRows.toFloat() * scale,
                 ),
                 Vector2f(
-                    glyph.bitmap_left().toFloat(),
-                    glyph.bitmap_top().toFloat(),
+                    glyph.bitmap_left().toFloat() * scale,
+                    glyph.bitmap_top().toFloat() * scale,
                 ),
                 Vector2f(
-                    glyph.advance().x() * scale,
-                    glyph.advance().y() * scale,
+                    glyph.advance().x() * inv * scale,
+                    glyph.advance().y() * inv * scale,
                 ),
             )
 
@@ -243,7 +244,12 @@ class Font : AutoCloseable {
         FT_Done_FreeType(library)
     }
 
-    fun load(stream: InputStream, fontSize: Int, faceIndex: Long = 0) {
+    fun load(
+        stream: InputStream,
+        fontSize: Int,
+        scale: Float = 1.0f,
+        faceIndex: Long = 0,
+    ) {
         val channel = Channels.newChannel(stream)
         requireNotNull(channel)
 
@@ -266,7 +272,7 @@ class Font : AutoCloseable {
             .put(bytes.toByteArray())
             .flip()
 
-        return load(data, fontSize, faceIndex)
+        return load(data, fontSize, scale, faceIndex)
     }
 
     fun measure(
