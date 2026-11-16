@@ -153,7 +153,7 @@ class Window : AutoCloseable {
         glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_API)
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE)
         glfwWindowHint(GLFW_SAMPLES, 4)
-        glfwWindowHint(GLFW_SCALE_FRAMEBUFFER, GLFW_TRUE)
+        glfwWindowHint(GLFW_SCALE_FRAMEBUFFER, GLFW_FALSE)
 
         window = glfwCreateWindow(width, height, title, NULL, NULL)
         require(window != NULL)
