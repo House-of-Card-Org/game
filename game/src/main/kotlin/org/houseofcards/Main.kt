@@ -401,8 +401,8 @@ fun main() {
 
     engine = engine {
         onStart { engine ->
-            windowWidth = 1000
-            windowHeight = 600
+            windowWidth = 1200
+            windowHeight = 800
 
             window = engine.window(windowWidth, windowHeight, "Hello world!") {
                 setSwapInterval(1)
@@ -536,83 +536,6 @@ fun main() {
             glDisable(GL_CULL_FACE)
         }
 
-        val ui = layer { engine ->
-            glEnable(GL_BLEND)
-
-            glBlendEquation(GL_FUNC_ADD)
-            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
-
-            val text = "Héllo Wörld!"
-            val textScale = 0.5f
-            val textSize = font.measure(text, textScale)
-
-            val fps = "FPS: ${engine.frequency}"
-            val fpsScale = 0.5f
-
-            val gothic = "This is Gothic 3"
-            val gothicScale = 1.0f
-            val gothicWrap = 0.5f * windowWidth
-            val gothicSize = font.measure(gothic, gothicScale, gothicWrap)
-
-            font.draw(
-                windowWidth.toFloat(),
-                windowHeight.toFloat(),
-                text,
-                0.0f,
-                windowHeight.toFloat() - textSize.y,
-                textScale,
-            )
-
-            font.draw(
-                windowWidth.toFloat(),
-                windowHeight.toFloat(),
-                fps,
-                0.0f,
-                0.0f,
-                fpsScale,
-            )
-
-            flatProgram.bind {
-                val projection = Matrix4f()
-                projection.ortho2D(0.0f, windowWidth.toFloat(), windowHeight.toFloat(), 0.0f)
-
-                val model = Matrix4f()
-                model.translate(
-                    windowWidth * 0.5f - gothicSize.x * 0.5f,
-                    windowHeight * 0.5f - gothicSize.y * 0.5f,
-                    0.0f,
-                )
-                model.scale(gothicSize.x, gothicSize.y, 1.0f)
-
-                flatProgram.uniform("u_projection", false, projection)
-                flatProgram.uniform("u_model", false, model)
-
-                flatProgram.uniform("u_color", Vector4f(0.0f, 0.0f, 0.0f, 0.5f))
-
-                planeMesh.bind {
-                    glDrawElements(
-                        GL_TRIANGLES,
-                        planeMesh.count,
-                        GL_UNSIGNED_INT,
-                        NULL,
-                    )
-                }
-            }
-
-            font.draw(
-                windowWidth.toFloat(),
-                windowHeight.toFloat(),
-                gothic,
-                windowWidth * 0.5f - gothicSize.x * 0.5f,
-                windowHeight * 0.5f - gothicSize.y * 0.5f,
-                gothicScale,
-                gothicWrap,
-                Vector4f(1.0f, 0.0f, 0.0f, 1.0f),
-            )
-
-            glDisable(GL_BLEND)
-        }
-
         val menu = layer { engine ->
             glEnable(GL_BLEND)
 
@@ -636,34 +559,8 @@ fun main() {
         }
 
         onFrame { engine ->
-            if (window.isKeyPress("escape"))
-                window.shouldClose(true)
-
-            if (window.isKeyHold("left"))
-                angleY -= engine.delta.toDouble(DurationUnit.SECONDS)
-
-            if (window.isKeyHold("right"))
-                angleY += engine.delta.toDouble(DurationUnit.SECONDS)
-
-            if (window.isKeyHold("up"))
-                angleX -= engine.delta.toDouble(DurationUnit.SECONDS)
-
-            if (window.isKeyHold("down"))
-                angleX += engine.delta.toDouble(DurationUnit.SECONDS)
-
-            if (window.isKeyPress("u")) {
-                if (active(ui))
-                    disable(ui)
-                else
-                    enable(ui)
-            }
-
-            if (window.isKeyPress("x")) {
-                if (active(menu))
-                    disable(menu)
-                else
-                    enable(menu)
-            }
+            angleX += engine.delta.toDouble(DurationUnit.SECONDS) * 0.23f
+            angleY += engine.delta.toDouble(DurationUnit.SECONDS) * 0.57f
         }
 
         enable(background)

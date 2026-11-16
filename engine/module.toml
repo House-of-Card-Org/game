@@ -1,0 +1,9 @@
+type = "library"
+
+[library]
+sources = true
+
+[artifact]
+name = "engine"
+
+[sources.main]
