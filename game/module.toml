@@ -1,0 +1,12 @@
+type = "application"
+
+[application]
+main = "org.houseofcards.MainKt"
+
+[artifact]
+name = "game"
+
+[dependencies]
+modules = ["engine"]
+
+[sources.main]

@@ -1,0 +1,99 @@
+name = "House of Cards"
+
+[artifact]
+group = "org.house-of-cards"
+version = "0.0.1"
+
+[modules]
+include = [
+    "engine",
+    "game",
+]
+
+[repositories]
+maven = [
+    "local",
+    "https://repo1.maven.org/maven2/",
+]
+
+[dependencies]
+maven = [
+    "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
+    # lwjgl
+    "org.lwjgl:lwjgl:3.4.3",
+    "org.lwjgl:lwjgl:3.4.3:natives-freebsd",
+    "org.lwjgl:lwjgl:3.4.3:natives-linux",
+    "org.lwjgl:lwjgl:3.4.3:natives-linux-arm64",
+    "org.lwjgl:lwjgl:3.4.3:natives-linux-arm32",
+    "org.lwjgl:lwjgl:3.4.3:natives-linux-ppc64le",
+    "org.lwjgl:lwjgl:3.4.3:natives-linux-riscv64",
+    "org.lwjgl:lwjgl:3.4.3:natives-macos",
+    "org.lwjgl:lwjgl:3.4.3:natives-macos-arm64",
+    "org.lwjgl:lwjgl:3.4.3:natives-windows",
+    "org.lwjgl:lwjgl:3.4.3:natives-windows-x86",
+    "org.lwjgl:lwjgl:3.4.3:natives-windows-arm64",
+    # lwjgl.freetype
+    "org.lwjgl:lwjgl-freetype:3.4.3",
+    "org.lwjgl:lwjgl-freetype:3.4.3:natives-freebsd",
+    "org.lwjgl:lwjgl-freetype:3.4.3:natives-linux",
+    "org.lwjgl:lwjgl-freetype:3.4.3:natives-linux-arm64",
+    "org.lwjgl:lwjgl-freetype:3.4.3:natives-linux-arm32",
+    "org.lwjgl:lwjgl-freetype:3.4.3:natives-linux-ppc64le",
+    "org.lwjgl:lwjgl-freetype:3.4.3:natives-linux-riscv64",
+    "org.lwjgl:lwjgl-freetype:3.4.3:natives-macos",
+    "org.lwjgl:lwjgl-freetype:3.4.3:natives-macos-arm64",
+    "org.lwjgl:lwjgl-freetype:3.4.3:natives-windows",
+    "org.lwjgl:lwjgl-freetype:3.4.3:natives-windows-x86",
+    "org.lwjgl:lwjgl-freetype:3.4.3:natives-windows-arm64",
+    # lwjgl.glfw
+    "org.lwjgl:lwjgl-glfw:3.4.3",
+    "org.lwjgl:lwjgl-glfw:3.4.3:natives-freebsd",
+    "org.lwjgl:lwjgl-glfw:3.4.3:natives-linux",
+    "org.lwjgl:lwjgl-glfw:3.4.3:natives-linux-arm64",
+    "org.lwjgl:lwjgl-glfw:3.4.3:natives-linux-arm32",
+    "org.lwjgl:lwjgl-glfw:3.4.3:natives-linux-ppc64le",
+    "org.lwjgl:lwjgl-glfw:3.4.3:natives-linux-riscv64",
+    "org.lwjgl:lwjgl-glfw:3.4.3:natives-macos",
+    "org.lwjgl:lwjgl-glfw:3.4.3:natives-macos-arm64",
+    "org.lwjgl:lwjgl-glfw:3.4.3:natives-windows",
+    "org.lwjgl:lwjgl-glfw:3.4.3:natives-windows-x86",
+    "org.lwjgl:lwjgl-glfw:3.4.3:natives-windows-arm64",
+    # lwjgl.openal
+    "org.lwjgl:lwjgl-openal:3.4.3",
+    "org.lwjgl:lwjgl-openal:3.4.3:natives-freebsd",
+    "org.lwjgl:lwjgl-openal:3.4.3:natives-linux",
+    "org.lwjgl:lwjgl-openal:3.4.3:natives-linux-arm64",
+    "org.lwjgl:lwjgl-openal:3.4.3:natives-linux-arm32",
+    "org.lwjgl:lwjgl-openal:3.4.3:natives-linux-ppc64le",
+    "org.lwjgl:lwjgl-openal:3.4.3:natives-linux-riscv64",
+    "org.lwjgl:lwjgl-openal:3.4.3:natives-macos",
+    "org.lwjgl:lwjgl-openal:3.4.3:natives-macos-arm64",
+    "org.lwjgl:lwjgl-openal:3.4.3:natives-windows",
+    "org.lwjgl:lwjgl-openal:3.4.3:natives-windows-x86",
+    "org.lwjgl:lwjgl-openal:3.4.3:natives-windows-arm64",
+    # lwjgl.opengl
+    "org.lwjgl:lwjgl-opengl:3.4.3",
+    "org.lwjgl:lwjgl-opengl:3.4.3:natives-freebsd",
+    "org.lwjgl:lwjgl-opengl:3.4.3:natives-linux",
+    "org.lwjgl:lwjgl-opengl:3.4.3:natives-linux-arm64",
+    "org.lwjgl:lwjgl-opengl:3.4.3:natives-linux-arm32",
+    "org.lwjgl:lwjgl-opengl:3.4.3:natives-linux-ppc64le",
+    "org.lwjgl:lwjgl-opengl:3.4.3:natives-linux-riscv64",
+    "org.lwjgl:lwjgl-opengl:3.4.3:natives-macos",
+    "org.lwjgl:lwjgl-opengl:3.4.3:natives-macos-arm64",
+    "org.lwjgl:lwjgl-opengl:3.4.3:natives-windows",
+    "org.lwjgl:lwjgl-opengl:3.4.3:natives-windows-x86",
+    "org.lwjgl:lwjgl-opengl:3.4.3:natives-windows-arm64",
+    # joml
+    "org.joml:joml:1.10.9",
+    # steamworks
+    "com.code-disaster.steamworks4j:steamworks4j:1.10.0",
+    "com.code-disaster.steamworks4j:steamworks4j-server:1.10.0",
+    "com.code-disaster.steamworks4j:steamworks4j-lwjgl3:1.10.0",
+]
+
+[compiler]
+platform = "jvm"
+
+[compiler.jvm]
+target = "25"
