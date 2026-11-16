@@ -2,41 +2,84 @@ package org.houseofcards.engine
 
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.glfw.GLFWErrorCallback
+import kotlin.math.ceil
 import kotlin.time.*
 
-class Engine(
-    val onStart: (Engine) -> Unit = {},
-    val onFrame: (Engine) -> Unit = {},
-    val onStop: (Engine) -> Unit = {},
-) : AutoCloseable, Runnable {
+class Engine : AutoCloseable, Runnable {
+
+    private class Layer(
+        val block: (Engine) -> Unit,
+    ) {
+        var active = false
+    }
+
+    private val onStart = mutableListOf<(Engine) -> Unit>()
+    private val onFrame = mutableListOf<(Engine) -> Unit>()
+    private val onStop = mutableListOf<(Engine) -> Unit>()
+
+    private val layers = mutableListOf<Layer>()
 
     private val windows = mutableListOf<Window>()
-
-    private val slot = (1.0 / 50.0).toDuration(DurationUnit.SECONDS)
+    private val slot = (1.0 / 60.0).toDuration(DurationUnit.SECONDS)
 
     var frame: Instant? = null
         private set
     var delta: Duration = Duration.ZERO
         private set
+
     val frequency
         get() = if (delta != Duration.ZERO)
-            1000000L / delta.inWholeMicroseconds
+            ceil(1000000.0 / delta.inWholeMicroseconds).toLong()
         else
             1L
 
     init {
         GLFWErrorCallback.createPrint(System.err).set()
+
         require(glfwInit())
+
+        println(glfwGetPlatform())
+        println(glfwGetVersionString())
     }
 
-    fun window(width: Int, height: Int, title: String): Window {
+    fun onStart(block: (Engine) -> Unit) {
+        onStart.add(block)
+    }
+
+    fun onFrame(block: (Engine) -> Unit) {
+        onFrame.add(block)
+    }
+
+    fun onStop(block: (Engine) -> Unit) {
+        onStop.add(block)
+    }
+
+    fun layer(block: (Engine) -> Unit): Int {
+        val index = layers.size
+        layers.add(Layer(block))
+        return index
+    }
+
+    fun active(index: Int): Boolean {
+        return layers[index].active
+    }
+
+    fun enable(index: Int) {
+        layers[index].active = true
+    }
+
+    fun disable(index: Int) {
+        layers[index].active = false
+    }
+
+    fun window(width: Int, height: Int, title: String, block: Window.() -> Unit): Window {
         val window = Window(width, height, title)
         windows += window
-        return window
+        return window.apply(block)
     }
 
     override fun run() {
-        onStart(this)
+        onStart.forEach(this::also)
 
         frame = null
 
@@ -46,7 +89,13 @@ class Engine(
             }
         }
 
-        onStop(this)
+        onStop.forEach(this::also)
+    }
+
+    fun interrupt() {
+        for (window in windows) {
+            window.shouldClose(true)
+        }
     }
 
     private fun frame(): Boolean {
@@ -57,20 +106,38 @@ class Engine(
         }
         frame = now
 
-        glfwPollEvents()
+        for (window in windows)
+            window.pollKeys()
 
-        onFrame(this)
+        onFrame.forEach(this::also)
 
-        val end = Clock.System.now()
-        Thread.sleep((now + slot - end).inWholeMilliseconds)
+        for (layer in layers)
+            if (layer.active)
+                also(layer.block)
 
-        var shouldClose = true
-        for (window in windows) {
-            shouldClose = shouldClose and window.shouldClose()
+        for (window in windows)
             window.swapBuffers()
+
+        while (true) {
+            val end = Clock.System.now()
+            val timeout = now + slot - end
+
+            if (timeout.isNegative())
+                break
+
+            glfwPollEvents()
+
+            var shouldClose = true
+            for (window in windows)
+                shouldClose = shouldClose and window.shouldClose()
+
+            if (shouldClose)
+                return true
+
+            Thread.onSpinWait()
         }
 
-        return shouldClose
+        return false
     }
 
     override fun close() {
@@ -80,4 +147,8 @@ class Engine(
         glfwTerminate()
         glfwSetErrorCallback(null)?.free()
     }
+}
+
+fun engine(block: Engine.() -> Unit): Engine {
+    return Engine().apply(block)
 }
