@@ -32,11 +32,13 @@ fun main() {
         }
     }
 
-    val cube = getSystemResourceAsStream("object/cube.obj")?.use { ObjectFile.load(it) }
-    requireNotNull(cube)
+    val cube = getSystemResourceAsStream("object/cube.obj")
+        ?.use { ObjectFile.load(it) }
+        ?: error("failed to get object resource")
 
-    val plane = getSystemResourceAsStream("object/plane.obj")?.use { ObjectFile.load(it) }
-    requireNotNull(plane)
+    val plane = getSystemResourceAsStream("object/plane.obj")
+        ?.use { ObjectFile.load(it) }
+        ?: error("failed to get object resource")
 
     lateinit var primaryProgram: GlProgram
     lateinit var flatProgram: GlProgram
@@ -50,7 +52,8 @@ fun main() {
     var windowWidth = 0
     var windowHeight = 0
 
-    val font = Font()
+    val gothic3Font = Font()
+    val montserratFont = Font()
 
     var angleX = 0.0
     var angleY = 0.0
@@ -79,7 +82,7 @@ fun main() {
                 }
                 component(::UiText) {
                     this.text = getter("House of Cards")
-                    this.font = font
+                    this.font = gothic3Font
                     this.scale = 2.5f
                 }
             }
@@ -90,7 +93,7 @@ fun main() {
                 }
                 component(::UiText) {
                     this.text = getter { "FPS: ${engine.frequency}" }
-                    this.font = font
+                    this.font = montserratFont
                     this.scale = 0.5f
                 }
             }
@@ -109,7 +112,7 @@ fun main() {
                 }
                 component(::UiText) {
                     this.text = getter("New Game")
-                    this.font = font
+                    this.font = montserratFont
                 }
                 component(::UiButton) {
                     this.action = {
@@ -133,7 +136,7 @@ fun main() {
                 }
                 component(::UiText) {
                     this.text = getter("Settings")
-                    this.font = font
+                    this.font = montserratFont
                 }
                 component(::UiButton) {
                     this.action = {
@@ -157,7 +160,7 @@ fun main() {
                 }
                 component(::UiText) {
                     this.text = getter("Exit Game")
-                    this.font = font
+                    this.font = montserratFont
                 }
                 component(::UiButton) {
                     this.action = { engine -> engine.interrupt() }
@@ -191,7 +194,7 @@ fun main() {
                     component(::UiLayout)
                     component(::UiText) {
                         this.text = getter("Select your Hero")
-                        this.font = font
+                        this.font = gothic3Font
                         this.scale = 2.0f
                     }
                 }
@@ -210,7 +213,7 @@ fun main() {
                     }
                     component(::UiText) {
                         this.text = getter("Back")
-                        this.font = font
+                        this.font = montserratFont
                     }
                     component(::UiButton) {
                         this.action = {
@@ -254,7 +257,7 @@ fun main() {
                         component(::UiLayout)
                         component(::UiText) {
                             this.text = getter("Hero 1")
-                            this.font = font
+                            this.font = gothic3Font
                             this.scale = 1.5f
                         }
                     }
@@ -284,7 +287,7 @@ fun main() {
                         component(::UiLayout)
                         component(::UiText) {
                             this.text = getter("Hero 2")
-                            this.font = font
+                            this.font = gothic3Font
                             this.scale = 1.5f
                         }
                     }
@@ -314,7 +317,7 @@ fun main() {
                         component(::UiLayout)
                         component(::UiText) {
                             this.text = getter("Hero 3")
-                            this.font = font
+                            this.font = gothic3Font
                             this.scale = 1.5f
                         }
                     }
@@ -349,7 +352,7 @@ fun main() {
                     component(::UiLayout)
                     component(::UiText) {
                         this.text = getter("Settings")
-                        this.font = font
+                        this.font = gothic3Font
                         this.scale = 2.0f
                     }
                 }
@@ -368,7 +371,7 @@ fun main() {
                     }
                     component(::UiText) {
                         this.text = getter("Back")
-                        this.font = font
+                        this.font = montserratFont
                     }
                     component(::UiButton) {
                         this.action = {
@@ -392,7 +395,7 @@ fun main() {
                     component(::UiLayout)
                     component(::UiText) {
                         this.text = getter("TODO")
-                        this.font = font
+                        this.font = montserratFont
                     }
                 }
             }
@@ -422,7 +425,12 @@ fun main() {
                 show()
             }
 
-            getSystemResourceAsStream("font/gothic3.ttf")?.use { font.load(it, 64, 0.5f) }
+            getSystemResourceAsStream("font/gothic3.ttf")
+                ?.use { gothic3Font.load(it, 64, 0.5f) }
+                ?: error("failed to get font resource")
+
+            getSystemResourceAsStream("font/montserrat.ttf")
+                ?.use { montserratFont.load(it, 64, 0.5f) }
                 ?: error("failed to get font resource")
 
             glEnable(GL_DEBUG_OUTPUT)
@@ -485,7 +493,7 @@ fun main() {
             cubeMesh.close()
             planeMesh.close()
 
-            font.close()
+            gothic3Font.close()
         }
 
         val background = layer {

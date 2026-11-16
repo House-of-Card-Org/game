@@ -173,7 +173,7 @@ class Font : AutoCloseable {
             wrapS(GlTexture.Wrap.ClampToEdge)
             wrapT(GlTexture.Wrap.ClampToEdge)
             minFilter(GlTexture.Filter.Nearest)
-            magFilter(GlTexture.Filter.Linear)
+            magFilter(GlTexture.Filter.Nearest)
         }
 
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
@@ -184,7 +184,7 @@ class Font : AutoCloseable {
         for ((slot, entry) in mapping.entries.withIndex()) {
             val (cp, idx) = entry
 
-            require(FT_Load_Glyph(face, idx, FT_LOAD_DEFAULT or FT_LOAD_RENDER or FT_LOAD_FORCE_AUTOHINT) == 0)
+            require(FT_Load_Glyph(face, idx, FT_LOAD_DEFAULT or FT_LOAD_RENDER) == 0)
 
             val glyph = face.glyph()
             requireNotNull(glyph)
