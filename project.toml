@@ -1,5 +1,3 @@
-name = "House of Cards"
-
 [artifact]
 group = "org.house-of-cards"
 version = "0.0.1"
