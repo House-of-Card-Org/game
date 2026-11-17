@@ -1,4 +1,4 @@
-#version 410 core
+#version 460 core
 
 uniform mat4 u_projection = mat4(1.0);
 uniform mat4 u_view = mat4(1.0);

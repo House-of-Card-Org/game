@@ -1,4 +1,4 @@
-#version 410 core
+#version 460 core
 
 uniform vec4 u_color = vec4(1.0);
 
