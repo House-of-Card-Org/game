@@ -1,4 +1,4 @@
-#version 460 core
+#version 410 core
 
 uniform sampler2D s_texture;
 uniform vec4 u_color = vec4(1.0);

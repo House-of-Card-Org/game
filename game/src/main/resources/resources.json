@@ -1,0 +1,47 @@
+{
+  "font.gothic3": {
+    "name": "font/gothic3.ttf"
+  },
+  "font.montserrat": {
+    "name": "font/montserrat.ttf"
+  },
+  "layout.main": {
+    "name": "layout/main.xml"
+  },
+  "layout.button": {
+    "name": "layout/button.xml"
+  },
+  "layout.hero": {
+    "name": "layout/hero.xml"
+  },
+  "locale.de-DE": {
+    "name": "locale/de-DE.json"
+  },
+  "locale.en-US": {
+    "name": "locale/en-US.json"
+  },
+  "object.cube": {
+    "name": "object/cube.obj"
+  },
+  "object.plane": {
+    "name": "object/plane.obj"
+  },
+  "shader.flat.fragment": {
+    "name": "shader/flat.fragment.glsl"
+  },
+  "shader.font.vertex": {
+    "name": "shader/font.vertex.glsl"
+  },
+  "shader.font.fragment": {
+    "name": "shader/font.fragment.glsl"
+  },
+  "shader.primary.vertex": {
+    "name": "shader/primary.vertex.glsl"
+  },
+  "shader.primary.fragment": {
+    "name": "shader/primary.fragment.glsl"
+  },
+  "hero.project-management": {
+    "name": "hero/project-management.json"
+  }
+}

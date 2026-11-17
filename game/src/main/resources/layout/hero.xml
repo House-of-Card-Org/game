@@ -1,0 +1,25 @@
+<component id="hero">
+    <ui-layout>
+        <padding>20.0</padding>
+        <width>fill</width>
+        <height>fill</height>
+        <justify>center</justify>
+        <align>center</align>
+    </ui-layout>
+    <ui-panel>
+        <background>
+            {{ if (entity.button.hovered) vec4(0.5) else vec4(0.2) }}
+        </background>
+    </ui-panel>
+    <ui-button id="button">
+        <action slot="action"/>
+    </ui-button>
+    <entity>
+        <ui-layout/>
+        <ui-text>
+            <text slot="text"/>
+            <font slot="font"/>
+            <scale>1.5</scale>
+        </ui-text>
+    </entity>
+</component>

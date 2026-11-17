@@ -47,7 +47,7 @@ fun ByteBuffer.put(value: Vector4ic): ByteBuffer {
 }
 
 fun Entity.button(
-    text: Getter<String>,
+    text: UiValue<String>,
     font: Font? = null,
     scale: Float = 1.0f,
     layout: UiLayout.() -> Unit = {},
@@ -60,7 +60,7 @@ fun Entity.button(
         this.layout()
     }
     component(::UiPanel) {
-        this.background = getter {
+        this.background = {
             if (button.hovered)
                 Vector4f(0.5f)
             else

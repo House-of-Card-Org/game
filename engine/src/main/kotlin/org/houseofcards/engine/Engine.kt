@@ -8,19 +8,21 @@ import kotlin.time.*
 class Engine : AutoCloseable, Runnable {
 
     private class Layer(
-        val block: (Engine) -> Unit,
+        val block: Engine.() -> Unit,
     ) {
         var active = false
     }
 
-    private val onStart = mutableListOf<(Engine) -> Unit>()
-    private val onFrame = mutableListOf<(Engine) -> Unit>()
-    private val onStop = mutableListOf<(Engine) -> Unit>()
+    private val onStart = mutableListOf<Engine.() -> Unit>()
+    private val onFrame = mutableListOf<Engine.() -> Unit>()
+    private val onStop = mutableListOf<Engine.() -> Unit>()
 
     private val layers = mutableListOf<Layer>()
 
     private val windows = mutableListOf<Window>()
     private val slot = (1.0 / 60.0).toDuration(DurationUnit.SECONDS)
+
+    private val resources: Map<String, Resource>
 
     var frame: Instant? = null
         private set
@@ -34,6 +36,8 @@ class Engine : AutoCloseable, Runnable {
             1L
 
     init {
+        resources = parseJson(Resource("resources.json").load().use { it.reader().readText() }).fromJson()
+
         GLFWErrorCallback.createPrint(System.err).set()
 
         require(glfwInit())
@@ -42,19 +46,23 @@ class Engine : AutoCloseable, Runnable {
         println(glfwGetVersionString())
     }
 
-    fun onStart(block: (Engine) -> Unit) {
+    fun resource(name: String): Resource {
+        return resources[name] ?: error("missing resource '$name'")
+    }
+
+    fun onStart(block: Engine.() -> Unit) {
         onStart.add(block)
     }
 
-    fun onFrame(block: (Engine) -> Unit) {
+    fun onFrame(block: Engine.() -> Unit) {
         onFrame.add(block)
     }
 
-    fun onStop(block: (Engine) -> Unit) {
+    fun onStop(block: Engine.() -> Unit) {
         onStop.add(block)
     }
 
-    fun layer(block: (Engine) -> Unit): Int {
+    fun layer(block: Engine.() -> Unit): Int {
         val index = layers.size
         layers.add(Layer(block))
         return index
@@ -79,7 +87,7 @@ class Engine : AutoCloseable, Runnable {
     }
 
     override fun run() {
-        onStart.forEach(this::also)
+        onStart.forEach(this::apply)
 
         frame = null
 
@@ -89,7 +97,7 @@ class Engine : AutoCloseable, Runnable {
             }
         }
 
-        onStop.forEach(this::also)
+        onStop.forEach(this::apply)
     }
 
     fun interrupt() {
@@ -109,11 +117,11 @@ class Engine : AutoCloseable, Runnable {
         for (window in windows)
             window.pollKeys()
 
-        onFrame.forEach(this::also)
+        onFrame.forEach(this::apply)
 
         for (layer in layers)
             if (layer.active)
-                also(layer.block)
+                apply(layer.block)
 
         for (window in windows)
             window.swapBuffers()

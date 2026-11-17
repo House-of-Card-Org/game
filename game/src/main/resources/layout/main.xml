@@ -1,0 +1,202 @@
+<scene id="menu">
+    <entity id="main">
+        <ui-root/>
+        <ui-layout>
+            <direction>vertical</direction>
+            <gap>20.0</gap>
+            <align>center</align>
+            <justify>center</justify>
+            <padding>20.0</padding>
+        </ui-layout>
+        <ui-panel>
+            <background>
+                {{ vec4(0.0, 0.0, 0.0, 0.5) }}
+            </background>
+        </ui-panel>
+        <entity>
+            <ui-layout>
+                <padding>
+                    <bottom>20.0</bottom>
+                </padding>
+            </ui-layout>
+            <ui-text>
+                <text>House of Cards</text>
+                <font>{{ font.gothic3 }}</font>
+                <scale>2.5</scale>
+            </ui-text>
+        </entity>
+        <entity>
+            <ui-layout>
+                <padding>
+                    <bottom>40.0</bottom>
+                </padding>
+            </ui-layout>
+            <ui-text>
+                <text>FPS: {{ engine.frequency }}</text>
+                <font>{{ font.montserrat }}</font>
+                <scale>0.5</scale>
+            </ui-text>
+        </entity>
+        <entity>
+            <button>
+                <text>New Game</text>
+                <font>{{ font.montserrat }}</font>
+                <action>
+                    {{
+                    entity.main.enable = false
+                    entity.new-game.enable = true
+                    }}
+                </action>
+            </button>
+        </entity>
+        <entity>
+            <button>
+                <text>Settings</text>
+                <font>{{ font.montserrat }}</font>
+                <action>
+                    {{
+                    entity.main.enable = false
+                    entity.settings.enable = true
+                    }}
+                </action>
+            </button>
+        </entity>
+        <entity>
+            <button>
+                <text>Exit Game</text>
+                <font>{{ font.montserrat }}</font>
+                <action>{{ engine.interrupt() }}</action>
+            </button>
+        </entity>
+    </entity>
+    <entity id="new-game">
+        <enable>false</enable>
+        <ui-root/>
+        <ui-layout>
+            <direction>vertical</direction>
+            <gap>20.0</gap>
+            <width>fill</width>
+            <height>fill</height>
+            <padding>20.0</padding>
+        </ui-layout>
+        <ui-panel>
+            <background>
+                {{ vec4(0.0, 0.0, 0.0, 0.5) }}
+            </background>
+        </ui-panel>
+        <entity>
+            <ui-layout>
+                <direction>horizontal</direction>
+                <width>fill</width>
+                <justify>space-between</justify>
+            </ui-layout>
+            <entity>
+                <ui-layout/>
+                <ui-text>
+                    <text>Select your Hero</text>
+                    <font>{{ font.gothic3 }}</font>
+                    <scale>2.0</scale>
+                </ui-text>
+            </entity>
+            <entity>
+                <button>
+                    <text>Back</text>
+                    <font>{{ font.montserrat }}</font>
+                    <action>
+                        {{
+                        entity.main.enable = true
+                        entity.new-game.enable = false
+                        }}
+                    </action>
+                </button>
+            </entity>
+        </entity>
+        <entity>
+            <ui-layout>
+                <direction>horizontal</direction>
+                <gap>20.0</gap>
+                <width>fill</width>
+                <height>fill</height>
+            </ui-layout>
+            <entity>
+                <hero>
+                    <text>Hero 1</text>
+                    <font>{{ font.gothic3 }}</font>
+                    <action>{{ println("selected Hero 1") }}</action>
+                </hero>
+            </entity>
+            <entity>
+                <hero>
+                    <text>Hero 2</text>
+                    <font>{{ font.gothic3 }}</font>
+                    <action>{{ println("selected Hero 2") }}</action>
+                </hero>
+            </entity>
+            <entity>
+                <hero>
+                    <text>Hero 3</text>
+                    <font>{{ font.gothic3 }}</font>
+                    <action>{{ println("selected Hero 3") }}</action>
+                </hero>
+            </entity>
+        </entity>
+    </entity>
+    <entity id="settings">
+        <enable>false</enable>
+        <ui-root/>
+        <ui-layout>
+            <direction>vertical</direction>
+            <gap>20.0</gap>
+            <width>fill</width>
+            <height>fill</height>
+            <padding>20.0</padding>
+        </ui-layout>
+        <ui-panel>
+            <background>
+                {{ vec4(0.0, 0.0, 0.0, 0.5) }}
+            </background>
+        </ui-panel>
+        <entity>
+            <ui-layout>
+                <direction>horizontal</direction>
+                <width>fill</width>
+                <justify>space-between</justify>
+            </ui-layout>
+            <entity>
+                <ui-layout/>
+                <ui-text>
+                    <text>Settings</text>
+                    <font>{{ font.gothic3 }}</font>
+                    <scale>2.0</scale>
+                </ui-text>
+            </entity>
+            <entity>
+                <button>
+                    <text>Back</text>
+                    <font>{{ font.montserrat }}</font>
+                    <action>
+                        {{
+                        entity.main.enable = true
+                        entity.settings.enable = false
+                        }}
+                    </action>
+                </button>
+            </entity>
+        </entity>
+        <entity>
+            <ui-layout>
+                <direction>vertical</direction>
+                <gap>20.0</gap>
+                <width>fill</width>
+                <height>fill</height>
+            </ui-layout>
+            <entity>
+                <ui-layout/>
+                <ui-text>
+                    <text>TODO</text>
+                    <font>{{ font.montserrat }}</font>
+                </ui-text>
+            </entity>
+        </entity>
+    </entity>
+</scene>

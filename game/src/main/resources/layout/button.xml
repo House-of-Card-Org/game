@@ -1,0 +1,18 @@
+<component id="button">
+    <ui-layout>
+        <padding>20.0</padding>
+    </ui-layout>
+    <ui-panel>
+        <background>
+            {{ if (entity.button.hovered) vec4(0.5) else vec4(0.2) }}
+        </background>
+    </ui-panel>
+    <ui-text>
+        <text slot="text"/>
+        <font slot="font"/>
+        <scale slot="scale">1.0</scale>
+    </ui-text>
+    <ui-button id="button">
+        <action slot="action"/>
+    </ui-button>
+</component>

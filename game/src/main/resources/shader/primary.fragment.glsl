@@ -1,6 +1,6 @@
-#version 460 core
+#version 410 core
 
-layout (binding = 0) uniform sampler2D s_texture;
+uniform sampler2D s_texture;
 
 uniform bool u_bound = false;
 uniform vec4 u_color = vec4(1.0);

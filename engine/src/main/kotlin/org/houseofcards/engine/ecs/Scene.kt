@@ -44,14 +44,21 @@ class Scene {
         return allWith(T::class)
     }
 
-    fun layout(viewport: Vector2f) {
+    fun layout(
+        engine: Engine,
+        viewport: Vector2f,
+    ) {
         for (entity in entities) {
             if (!entity.enable) continue
 
             entity.get<UiRoot>() ?: continue
             entity.get<UiLayout>() ?: continue
 
-            measure(viewport, entity)
+            measure(
+                engine,
+                viewport,
+                entity,
+            )
 
             arrange(
                 entity,
@@ -121,6 +128,7 @@ class Scene {
     }
 
     fun draw(
+        engine: Engine,
         program: GlProgram,
         mesh: Mesh,
         viewport: Vector2f,
@@ -132,6 +140,7 @@ class Scene {
             entity.get<UiLayout>() ?: continue
 
             draw(
+                engine,
                 program,
                 mesh,
                 viewport,
@@ -140,7 +149,11 @@ class Scene {
         }
     }
 
-    private fun measure(available: Vector2f, entity: Entity) {
+    private fun measure(
+        engine: Engine,
+        available: Vector2f,
+        entity: Entity,
+    ) {
         if (!entity.enable) return
 
         val layout = entity.get<UiLayout>() ?: return
@@ -151,6 +164,7 @@ class Scene {
         )
 
         val content = measureContent(
+            engine,
             entity.components,
             UiConstraints(
                 maxWidth = innerAvailable.x,
@@ -159,7 +173,11 @@ class Scene {
         )
 
         for (entity in entity.entities) {
-            measure(innerAvailable, entity)
+            measure(
+                engine,
+                innerAvailable,
+                entity,
+            )
         }
 
         val layouts =
@@ -179,6 +197,7 @@ class Scene {
     }
 
     private fun measureContent(
+        engine: Engine,
         components: List<Component>,
         constraints: UiConstraints,
     ): Vector2f {
@@ -187,7 +206,7 @@ class Scene {
         for (component in components) {
             if (component !is UiMeasurable) continue
 
-            val measured = component.measure(constraints)
+            val measured = component.measure(engine, constraints)
 
             size.x = maxOf(size.x, measured.width)
             size.y = maxOf(size.y, measured.height)
@@ -517,6 +536,7 @@ class Scene {
     }
 
     private fun draw(
+        engine: Engine,
         program: GlProgram,
         mesh: Mesh,
         viewport: Vector2f,
@@ -528,14 +548,15 @@ class Scene {
 
         when (val component: UiPanel? = entity.get()) {
             null -> Unit
-            else -> {
-                drawRect(
+            else -> when (val background = component.background) {
+                null -> Unit
+                else -> drawRect(
                     program,
                     mesh,
                     viewport,
                     layout.position,
                     layout.size,
-                    component.background?.value,
+                    background(engine),
                 )
             }
         }
@@ -551,7 +572,7 @@ class Scene {
                     else -> drawText(
                         font,
                         viewport,
-                        text.value,
+                        text(engine),
                         Vector2f(
                             layout.position.x + layout.padding.left,
                             layout.position.y + layout.padding.top,
@@ -566,6 +587,7 @@ class Scene {
 
         for (entity in entity.entities) {
             draw(
+                engine,
                 program,
                 mesh,
                 viewport,
@@ -580,10 +602,8 @@ class Scene {
         viewport: Vector2f,
         position: Vector2f,
         size: Vector2f,
-        color: Vector4f?,
+        color: Vector4f,
     ) {
-        if (color == null) return
-
         program.bind {
             val projection = Matrix4f()
             projection.ortho2D(0.0f, viewport.x, viewport.y, 0.0f)

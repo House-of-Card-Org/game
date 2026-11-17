@@ -15,7 +15,6 @@ import org.lwjgl.glfw.GLFW
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.opengl.GL45.*
 import org.lwjgl.system.MemoryUtil.NULL
-import java.lang.ClassLoader.getSystemResourceAsStream
 import kotlin.time.DurationUnit
 
 fun Entity.hero(text: String, font: Font) {
@@ -29,7 +28,7 @@ fun Entity.hero(text: String, font: Font) {
         this.align = UiAlign.Center
     }
     component(::UiPanel) {
-        this.background = getter {
+        this.background = {
             if (button.hovered)
                 Vector4f(0.5f)
             else
@@ -43,7 +42,7 @@ fun Entity.hero(text: String, font: Font) {
     entity {
         component(::UiLayout)
         component(::UiText) {
-            this.text = getter(text)
+            this.text = { text }
             this.font = font
             this.scale = 1.5f
         }
@@ -64,31 +63,8 @@ fun main() {
         }
     }
 
-    val cube = getSystemResourceAsStream("object/cube.obj")
-        ?.use { ObjectFile.load(it) }
-        ?: error("failed to get object resource")
-
-    val plane = getSystemResourceAsStream("object/plane.obj")
-        ?.use { ObjectFile.load(it) }
-        ?: error("failed to get object resource")
-
-    lateinit var primaryProgram: GlProgram
-    lateinit var flatProgram: GlProgram
-
-    lateinit var cubeMesh: Mesh
-    lateinit var planeMesh: Mesh
-
-    lateinit var engine: Engine
-    lateinit var window: Window
-
-    var windowWidth = 0
-    var windowHeight = 0
-
     val gothic3Font = Font()
     val montserratFont = Font()
-
-    var angleX = 0.0
-    var angleY = 0.0
 
     val sceneMenu = scene {
         lateinit var entityMain: Entity
@@ -105,7 +81,7 @@ fun main() {
                 this.padding = UiInset(20.0f)
             }
             component(::UiPanel) {
-                this.background = getter(Vector4f(0.0f, 0.0f, 0.0f, 0.5f))
+                this.background = { Vector4f(0.0f, 0.0f, 0.0f, 0.5f) }
             }
 
             entity {
@@ -113,7 +89,7 @@ fun main() {
                     this.padding = UiInset(bottom = 20.0f)
                 }
                 component(::UiText) {
-                    this.text = getter("House of Cards")
+                    this.text = { "House of Cards" }
                     this.font = gothic3Font
                     this.scale = 2.5f
                 }
@@ -124,28 +100,28 @@ fun main() {
                     this.padding = UiInset(bottom = 40.0f)
                 }
                 component(::UiText) {
-                    this.text = getter { "FPS: ${engine.frequency}" }
+                    this.text = { engine -> "FPS: ${engine.frequency}" }
                     this.font = montserratFont
                     this.scale = 0.5f
                 }
             }
 
             entity {
-                button(getter("New Game"), montserratFont) {
+                button({ "New Game" }, montserratFont) {
                     entityMain.enable = false
                     entityNewGame.enable = true
                 }
             }
 
             entity {
-                button(getter("Settings"), montserratFont) {
+                button({ "Settings" }, montserratFont) {
                     entityMain.enable = false
                     entitySettings.enable = true
                 }
             }
 
             entity {
-                button(getter("Exit Game"), montserratFont) { engine ->
+                button({ "Exit Game" }, montserratFont) { engine ->
                     engine.interrupt()
                 }
             }
@@ -163,7 +139,7 @@ fun main() {
                 this.padding = UiInset(20.0f)
             }
             component(::UiPanel) {
-                this.background = getter(Vector4f(0.0f, 0.0f, 0.0f, 0.5f))
+                this.background = { Vector4f(0.0f, 0.0f, 0.0f, 0.5f) }
             }
 
             entity {
@@ -176,14 +152,14 @@ fun main() {
                 entity {
                     component(::UiLayout)
                     component(::UiText) {
-                        this.text = getter("Select your Hero")
+                        this.text = { "Select your Hero" }
                         this.font = gothic3Font
                         this.scale = 2.0f
                     }
                 }
 
                 entity {
-                    button(getter("Back"), montserratFont) {
+                    button({ "Back" }, montserratFont) {
                         entityMain.enable = true
                         entityNewGame.enable = false
                     }
@@ -197,7 +173,6 @@ fun main() {
                     this.width = UiDimension.Fill
                     this.height = UiDimension.Fill
                 }
-                component(::UiPanel)
 
                 entity {
                     hero("Hero 1", gothic3Font)
@@ -225,7 +200,7 @@ fun main() {
                 this.padding = UiInset(20.0f)
             }
             component(::UiPanel) {
-                this.background = getter(Vector4f(0.0f, 0.0f, 0.0f, 0.5f))
+                this.background = { Vector4f(0.0f, 0.0f, 0.0f, 0.5f) }
             }
 
             entity {
@@ -234,19 +209,18 @@ fun main() {
                     this.width = UiDimension.Fill
                     this.justify = UiAlign.SpaceBetween
                 }
-                component(::UiPanel)
 
                 entity {
                     component(::UiLayout)
                     component(::UiText) {
-                        this.text = getter("Settings")
+                        this.text = { "Settings" }
                         this.font = gothic3Font
                         this.scale = 2.0f
                     }
                 }
 
                 entity {
-                    button(getter("Back"), montserratFont) {
+                    button({ "Back" }, montserratFont) {
                         entityMain.enable = true
                         entitySettings.enable = false
                     }
@@ -260,12 +234,11 @@ fun main() {
                     this.width = UiDimension.Fill
                     this.height = UiDimension.Fill
                 }
-                component(::UiPanel)
 
                 entity {
                     component(::UiLayout)
                     component(::UiText) {
-                        this.text = getter("TODO")
+                        this.text = { "TODO" }
                         this.font = montserratFont
                     }
                 }
@@ -273,12 +246,26 @@ fun main() {
         }
     }
 
-    engine = engine {
-        onStart { engine ->
+    val engine = engine {
+        lateinit var programPrimary: GlProgram
+        lateinit var programFlat: GlProgram
+
+        lateinit var meshCube: Mesh
+        lateinit var meshPlane: Mesh
+
+        lateinit var window: Window
+
+        var windowWidth = 0
+        var windowHeight = 0
+
+        var angleX = 0.0
+        var angleY = 0.0
+
+        onStart {
             windowWidth = 1200
             windowHeight = 800
 
-            window = engine.window(windowWidth, windowHeight, "Hello world!") {
+            window = window(windowWidth, windowHeight, "Hello world!") {
                 setSwapInterval(1)
                 createCapabilities()
 
@@ -296,31 +283,38 @@ fun main() {
                 show()
             }
 
-            getSystemResourceAsStream("font/gothic3.ttf")
-                ?.use { gothic3Font.load(it, 64, 0.5f) }
-                ?: error("failed to get font resource")
+            val objectCube = resource("object.cube")
+                .load()
+                .use { ObjectFile.load(it) }
+            val objectPlane = resource("object.plane")
+                .load()
+                .use { ObjectFile.load(it) }
 
-            getSystemResourceAsStream("font/montserrat.ttf")
-                ?.use { montserratFont.load(it, 64, 0.5f) }
-                ?: error("failed to get font resource")
+            resource("font.gothic3")
+                .load()
+                .use { gothic3Font.load(it, 64, 0.5f) }
+
+            resource("font.montserrat")
+                .load()
+                .use { montserratFont.load(it, 64, 0.5f) }
 
             glEnable(GL_DEBUG_OUTPUT)
             glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS)
 
-            primaryProgram = program {
+            programPrimary = program {
                 attach(GlShader.Type.Vertex) {
-                    val string = getSystemResourceAsStream("shader/primary.vertex.glsl")
-                        ?.use { it.bufferedReader().readText() }
-                        ?: error("failed to get shader resource")
+                    val string = resource("shader.primary.vertex")
+                        .load()
+                        .use { it.bufferedReader().readText() }
 
                     source(string)
                     compile()
                 }
 
                 attach(GlShader.Type.Fragment) {
-                    val string = getSystemResourceAsStream("shader/primary.fragment.glsl")
-                        ?.use { it.bufferedReader().readText() }
-                        ?: error("failed to get shader resource")
+                    val string = resource("shader.primary.fragment")
+                        .load()
+                        .use { it.bufferedReader().readText() }
 
                     source(string)
                     compile()
@@ -330,20 +324,20 @@ fun main() {
                 validate()
             }
 
-            flatProgram = program {
+            programFlat = program {
                 attach(GlShader.Type.Vertex) {
-                    val string = getSystemResourceAsStream("shader/primary.vertex.glsl")
-                        ?.use { it.bufferedReader().readText() }
-                        ?: error("failed to get shader resource")
+                    val string = resource("shader.primary.vertex")
+                        .load()
+                        .use { it.bufferedReader().readText() }
 
                     source(string)
                     compile()
                 }
 
                 attach(GlShader.Type.Fragment) {
-                    val string = getSystemResourceAsStream("shader/flat.fragment.glsl")
-                        ?.use { it.bufferedReader().readText() }
-                        ?: error("failed to get shader resource")
+                    val string = resource("shader.flat.fragment")
+                        .load()
+                        .use { it.bufferedReader().readText() }
 
                     source(string)
                     compile()
@@ -353,28 +347,29 @@ fun main() {
                 validate()
             }
 
-            cubeMesh = cube.generate()
-            planeMesh = plane.generate()
+            meshCube = objectCube.generate()
+            meshPlane = objectPlane.generate()
         }
 
         onStop {
-            primaryProgram.close()
-            flatProgram.close()
+            programPrimary.close()
+            programFlat.close()
 
-            cubeMesh.close()
-            planeMesh.close()
+            meshCube.close()
+            meshPlane.close()
 
             gothic3Font.close()
+            montserratFont.close()
         }
 
-        val background = layer {
+        val layerBackground = layer {
             glClearColor(0.05f, 0.05f, 0.05f, 1.0f)
             glClearDepthf(1.0f)
 
             glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
         }
 
-        val scene = layer {
+        val layerCube = layer {
             glEnable(GL_BLEND)
             glEnable(GL_DEPTH_TEST)
             glEnable(GL_CULL_FACE)
@@ -382,7 +377,7 @@ fun main() {
             glBlendEquation(GL_FUNC_ADD)
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
-            primaryProgram.bind {
+            programPrimary.bind {
                 val a = windowWidth.toFloat() / windowHeight.toFloat()
 
                 val projection = Matrix4f()
@@ -394,16 +389,16 @@ fun main() {
                 model.rotate(angleX.toFloat(), 1f, 0f, 0f)
                 model.translate(-0.5f, -0.5f, -0.5f)
 
-                primaryProgram.uniform("u_projection", false, projection)
-                primaryProgram.uniform("u_model", false, model)
+                programPrimary.uniform("u_projection", false, projection)
+                programPrimary.uniform("u_model", false, model)
 
-                primaryProgram.uniform("u_bound", 0)
-                primaryProgram.uniform("u_color", Vector4f(1.0f))
+                programPrimary.uniform("u_bound", 0)
+                programPrimary.uniform("u_color", Vector4f(1.0f))
 
-                cubeMesh.bind {
+                meshCube.bind {
                     glDrawElements(
                         GL_TRIANGLES,
-                        cubeMesh.count,
+                        meshCube.count,
                         GL_UNSIGNED_INT,
                         NULL,
                     )
@@ -415,7 +410,7 @@ fun main() {
             glDisable(GL_CULL_FACE)
         }
 
-        val menu = layer { engine ->
+        val layerMenu = layer {
             glEnable(GL_BLEND)
 
             glBlendEquation(GL_FUNC_ADD)
@@ -426,25 +421,33 @@ fun main() {
             val cursor = window.getCursorPosition()
             val click = window.isMouseDown(GLFW.GLFW_MOUSE_BUTTON_LEFT)
 
-            sceneMenu.layout(viewport)
-            sceneMenu.interact(engine, cursor, click)
+            sceneMenu.layout(
+                this,
+                viewport,
+            )
+            sceneMenu.interact(
+                this,
+                cursor,
+                click,
+            )
             sceneMenu.draw(
-                flatProgram,
-                planeMesh,
+                this,
+                programFlat,
+                meshPlane,
                 viewport,
             )
 
             glDisable(GL_BLEND)
         }
 
-        onFrame { engine ->
-            angleX += engine.delta.toDouble(DurationUnit.SECONDS) * 0.23f
-            angleY += engine.delta.toDouble(DurationUnit.SECONDS) * 0.57f
+        onFrame {
+            angleX += delta.toDouble(DurationUnit.SECONDS) * 0.23f
+            angleY += delta.toDouble(DurationUnit.SECONDS) * 0.57f
         }
 
-        enable(background)
-        enable(scene)
-        enable(menu)
+        enable(layerBackground)
+        enable(layerCube)
+        enable(layerMenu)
     }
 
     engine.use(Engine::run)

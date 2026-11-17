@@ -17,6 +17,7 @@ maven = [
 [dependencies]
 maven = [
     "org.jetbrains.kotlin:kotlin-stdlib:2.4.21",
+    "org.jetbrains.kotlin:kotlin-reflect:2.4.21",
     # lwjgl
     "org.lwjgl:lwjgl:3.4.3",
     "org.lwjgl:lwjgl:3.4.3:natives-freebsd",

@@ -5,20 +5,7 @@ import org.houseofcards.engine.Font
 import org.joml.Vector2f
 import org.joml.Vector4f
 
-interface Getter<T> {
-    val value: T
-}
-
-fun <T> getter(value: T): Getter<T> =
-    object : Getter<T> {
-        override val value: T = value
-    }
-
-fun <T> getter(block: () -> T): Getter<T> =
-    object : Getter<T> {
-        override val value: T
-            get() = block()
-    }
+typealias UiValue<T> = (Engine) -> T
 
 class UiConstraints(
     val minWidth: Float = 0.0f,
@@ -34,7 +21,10 @@ class UiMeasureResult(
 
 interface UiMeasurable {
 
-    fun measure(constraints: UiConstraints): UiMeasureResult
+    fun measure(
+        engine: Engine,
+        constraints: UiConstraints,
+    ): UiMeasureResult
 }
 
 class UiRoot(
@@ -114,19 +104,22 @@ class UiPanel(
     override val entity: Entity,
 ) : Component {
 
-    var background: Getter<Vector4f>? = null
+    var background: UiValue<Vector4f>? = null
 }
 
 class UiText(
     override val entity: Entity,
 ) : Component, UiMeasurable {
 
-    var text: Getter<String>? = null
+    var text: UiValue<String>? = null
     var font: Font? = null
     var scale: Float = 1.0f
     val color: Vector4f = Vector4f(1.0f)
 
-    override fun measure(constraints: UiConstraints): UiMeasureResult {
+    override fun measure(
+        engine: Engine,
+        constraints: UiConstraints,
+    ): UiMeasureResult {
         val text = text
         val font = font
 
@@ -137,7 +130,7 @@ class UiText(
             )
 
             else -> {
-                val size = font.measure(text.value, scale, constraints.maxWidth)
+                val size = font.measure(text(engine), scale, constraints.maxWidth)
 
                 UiMeasureResult(
                     size.x.coerceIn(constraints.minWidth, constraints.maxWidth),
