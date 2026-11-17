@@ -50,12 +50,12 @@ fun Entity.button(
     text: UiValue<String>,
     font: Font? = null,
     scale: Float = 1.0f,
-    layout: UiLayout.() -> Unit = {},
+    layout: UiFlexLayout.() -> Unit = {},
     action: (Engine) -> Unit = {},
 ) {
     lateinit var button: UiButton
 
-    component(::UiLayout) {
+    component(::UiFlexLayout) {
         this.padding = UiInset(20.0f)
         this.layout()
     }

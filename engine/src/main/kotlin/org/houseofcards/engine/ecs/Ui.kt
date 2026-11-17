@@ -71,20 +71,41 @@ sealed interface UiDimension {
     class Ratio(val ratio: Float) : UiDimension
 }
 
-class UiLayout(
+sealed interface UiLayout : Component {
+
+    var width: UiDimension
+    var height: UiDimension
+
+    var minWidth: UiDimension
+    var minHeight: UiDimension
+
+    var maxWidth: UiDimension
+    var maxHeight: UiDimension
+
+    var padding: UiInset
+
+    val desiredSize: Vector2f
+    val position: Vector2f
+    val size: Vector2f
+
+    val horizontal get() = position.x..position.x + size.x
+    val vertical get() = position.y..position.y + size.y
+}
+
+class UiFlexLayout(
     override val entity: Entity,
-) : Component {
+) : UiLayout {
 
-    var width: UiDimension = UiDimension.Auto
-    var height: UiDimension = UiDimension.Auto
+    override var width: UiDimension = UiDimension.Auto
+    override var height: UiDimension = UiDimension.Auto
 
-    var minWidth: UiDimension = UiDimension.Auto
-    var minHeight: UiDimension = UiDimension.Auto
+    override var minWidth: UiDimension = UiDimension.Auto
+    override var minHeight: UiDimension = UiDimension.Auto
 
-    var maxWidth: UiDimension = UiDimension.Fill
-    var maxHeight: UiDimension = UiDimension.Fill
+    override var maxWidth: UiDimension = UiDimension.Fill
+    override var maxHeight: UiDimension = UiDimension.Fill
 
-    var padding: UiInset = UiInset()
+    override var padding: UiInset = UiInset()
 
     var direction: UiDirection = UiDirection.Horizontal
     var gap: Float = 0.0f
@@ -92,12 +113,35 @@ class UiLayout(
     var align: UiAlign = UiAlign.Start
     var justify: UiAlign = UiAlign.Start
 
-    val desiredSize = Vector2f()
-    val position = Vector2f()
-    val size = Vector2f()
+    override val desiredSize = Vector2f()
+    override val position = Vector2f()
+    override val size = Vector2f()
+}
 
-    val horizontal get() = position.x..position.x + size.x
-    val vertical get() = position.y..position.y + size.y
+class UiGridLayout(
+    override val entity: Entity,
+) : UiLayout {
+
+    override var width: UiDimension = UiDimension.Auto
+    override var height: UiDimension = UiDimension.Auto
+
+    override var minWidth: UiDimension = UiDimension.Auto
+    override var minHeight: UiDimension = UiDimension.Auto
+
+    override var maxWidth: UiDimension = UiDimension.Fill
+    override var maxHeight: UiDimension = UiDimension.Fill
+
+    override var padding: UiInset = UiInset()
+
+    var columns: Int = 0
+    val gap = Vector2f()
+
+    var align: UiAlign = UiAlign.Start
+    var justify: UiAlign = UiAlign.Start
+
+    override val desiredSize = Vector2f()
+    override val position = Vector2f()
+    override val size = Vector2f()
 }
 
 class UiPanel(

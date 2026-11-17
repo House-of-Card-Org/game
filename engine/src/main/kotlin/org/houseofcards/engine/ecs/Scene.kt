@@ -7,6 +7,7 @@ import org.houseofcards.engine.gl.GlProgram
 import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.joml.Vector4f
+import org.joml.minus
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.system.MemoryUtil.NULL
 import kotlin.reflect.KClass
@@ -185,9 +186,13 @@ class Scene {
                 .filter { it.enable }
                 .mapNotNull { it.get<UiLayout>() }
 
-        val bounds = when (layout.direction) {
-            UiDirection.Horizontal -> measureHorizontal(layouts, layout.gap)
-            UiDirection.Vertical -> measureVertical(layouts, layout.gap)
+        val bounds = when (layout) {
+            is UiFlexLayout -> when (layout.direction) {
+                UiDirection.Horizontal -> measureHorizontal(layouts, layout.gap)
+                UiDirection.Vertical -> measureVertical(layouts, layout.gap)
+            }
+
+            is UiGridLayout -> measureGrid(layouts, layout.columns, layout.gap)
         }
 
         layout.desiredSize.set(
@@ -245,6 +250,30 @@ class Scene {
         size.y += gap * (layouts.size - 1).coerceAtLeast(0)
 
         return size
+    }
+
+    private fun measureGrid(
+        layouts: List<UiLayout>,
+        columns: Int,
+        gap: Vector2f,
+    ): Vector2f {
+        val rows = (layouts.size + columns - 1) / columns
+
+        val columnSize = FloatArray(columns)
+        val rowSize = FloatArray(rows)
+
+        for ((index, layout) in layouts.withIndex()) {
+            val column = index % columns
+            val row = index / columns
+
+            columnSize[column] = maxOf(columnSize[column], layout.desiredSize.x)
+            rowSize[row] = maxOf(rowSize[row], layout.desiredSize.y)
+        }
+
+        return Vector2f(
+            columnSize.sum() + gap.x * (columns - 1),
+            rowSize.sum() + gap.y * (rows - 1),
+        )
     }
 
     private fun resolveDimension(
@@ -332,20 +361,32 @@ class Scene {
                 .filter { it.enable }
                 .mapNotNull { entity -> entity.get<UiLayout>()?.let { entity to it } }
 
-        when (layout.direction) {
-            UiDirection.Horizontal -> arrangeHorizontal(
-                layouts,
-                innerPosition,
-                innerAvailable,
-                layout.gap,
-                layout.justify,
-                layout.align,
-            )
+        when (layout) {
+            is UiFlexLayout -> when (layout.direction) {
+                UiDirection.Horizontal -> arrangeHorizontal(
+                    layouts,
+                    innerPosition,
+                    innerAvailable,
+                    layout.gap,
+                    layout.justify,
+                    layout.align,
+                )
 
-            UiDirection.Vertical -> arrangeVertical(
+                UiDirection.Vertical -> arrangeVertical(
+                    layouts,
+                    innerPosition,
+                    innerAvailable,
+                    layout.gap,
+                    layout.justify,
+                    layout.align,
+                )
+            }
+
+            is UiGridLayout -> arrangeGrid(
                 layouts,
                 innerPosition,
                 innerAvailable,
+                layout.columns,
                 layout.gap,
                 layout.justify,
                 layout.align,
@@ -535,6 +576,34 @@ class Scene {
         }
     }
 
+    private fun arrangeGrid(
+        layouts: List<Pair<Entity, UiLayout>>,
+        position: Vector2f,
+        available: Vector2f,
+        columns: Int,
+        gap: Vector2f,
+        justify: UiAlign,
+        align: UiAlign,
+    ) {
+        if (layouts.isEmpty()) return
+
+        val rows = (layouts.size + columns - 1) / columns
+
+        val size = measureGrid(layouts.map { it.second }, columns, gap)
+
+        val free = (available - size).max(Vector2f(0.0f))
+
+        val (horizontalOffset, verticalOffset) = when (justify) {
+            UiAlign.Start -> 0.0f to gap.x
+            UiAlign.Center -> free.x / 2.0f to gap.x
+            UiAlign.End -> free.x to gap.x
+            UiAlign.SpaceBetween -> 0.0f to when (columns) {
+                1 -> gap.x
+                else -> gap.x + free.x / (columns - 1)
+            }
+        }
+    }
+
     private fun draw(
         engine: Engine,
         program: GlProgram,
@@ -618,6 +687,7 @@ class Scene {
 
             program.uniform("u_bound", 0)
             program.uniform("u_color", color)
+
             program.uniform("u_projection", false, projection)
             program.uniform("u_model", false, model)
 

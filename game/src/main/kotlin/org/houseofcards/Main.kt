@@ -14,13 +14,14 @@ import org.joml.Vector4f
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.opengl.GL45.*
+import org.lwjgl.opengl.GLUtil
 import org.lwjgl.system.MemoryUtil.NULL
 import kotlin.time.DurationUnit
 
 fun Entity.hero(text: String, font: Font) {
     lateinit var button: UiButton
 
-    component(::UiLayout) {
+    component(::UiFlexLayout) {
         this.padding = UiInset(20.0f)
         this.width = UiDimension.Fill
         this.height = UiDimension.Fill
@@ -40,7 +41,7 @@ fun Entity.hero(text: String, font: Font) {
     }
 
     entity {
-        component(::UiLayout)
+        component(::UiFlexLayout)
         component(::UiText) {
             this.text = { text }
             this.font = font
@@ -73,7 +74,7 @@ fun main() {
 
         entityMain = entity {
             component(::UiRoot)
-            component(::UiLayout) {
+            component(::UiFlexLayout) {
                 this.direction = UiDirection.Vertical
                 this.gap = 20.0f
                 this.align = UiAlign.Center
@@ -85,7 +86,7 @@ fun main() {
             }
 
             entity {
-                component(::UiLayout) {
+                component(::UiFlexLayout) {
                     this.padding = UiInset(bottom = 20.0f)
                 }
                 component(::UiText) {
@@ -96,7 +97,7 @@ fun main() {
             }
 
             entity {
-                component(::UiLayout) {
+                component(::UiFlexLayout) {
                     this.padding = UiInset(bottom = 40.0f)
                 }
                 component(::UiText) {
@@ -131,7 +132,7 @@ fun main() {
             this.enable = false
 
             component(::UiRoot)
-            component(::UiLayout) {
+            component(::UiFlexLayout) {
                 this.direction = UiDirection.Vertical
                 this.gap = 20.0f
                 this.width = UiDimension.Fill
@@ -143,14 +144,14 @@ fun main() {
             }
 
             entity {
-                component(::UiLayout) {
+                component(::UiFlexLayout) {
                     this.direction = UiDirection.Horizontal
                     this.width = UiDimension.Fill
                     this.justify = UiAlign.SpaceBetween
                 }
 
                 entity {
-                    component(::UiLayout)
+                    component(::UiFlexLayout)
                     component(::UiText) {
                         this.text = { "Select your Hero" }
                         this.font = gothic3Font
@@ -167,7 +168,7 @@ fun main() {
             }
 
             entity {
-                component(::UiLayout) {
+                component(::UiFlexLayout) {
                     this.direction = UiDirection.Horizontal
                     this.gap = 20.0f
                     this.width = UiDimension.Fill
@@ -192,7 +193,7 @@ fun main() {
             this.enable = false
 
             component(::UiRoot)
-            component(::UiLayout) {
+            component(::UiFlexLayout) {
                 this.direction = UiDirection.Vertical
                 this.gap = 20.0f
                 this.width = UiDimension.Fill
@@ -204,14 +205,14 @@ fun main() {
             }
 
             entity {
-                component(::UiLayout) {
+                component(::UiFlexLayout) {
                     this.direction = UiDirection.Horizontal
                     this.width = UiDimension.Fill
                     this.justify = UiAlign.SpaceBetween
                 }
 
                 entity {
-                    component(::UiLayout)
+                    component(::UiFlexLayout)
                     component(::UiText) {
                         this.text = { "Settings" }
                         this.font = gothic3Font
@@ -228,7 +229,7 @@ fun main() {
             }
 
             entity {
-                component(::UiLayout) {
+                component(::UiFlexLayout) {
                     this.direction = UiDirection.Vertical
                     this.gap = 20.0f
                     this.width = UiDimension.Fill
@@ -236,7 +237,7 @@ fun main() {
                 }
 
                 entity {
-                    component(::UiLayout)
+                    component(::UiFlexLayout)
                     component(::UiText) {
                         this.text = { "TODO" }
                         this.font = montserratFont
@@ -248,6 +249,7 @@ fun main() {
 
     val engine = engine {
         lateinit var programPrimary: GlProgram
+        lateinit var programFont: GlProgram
         lateinit var programFlat: GlProgram
 
         lateinit var meshCube: Mesh
@@ -269,9 +271,14 @@ fun main() {
                 setSwapInterval(1)
                 createCapabilities()
 
-                glViewport(0, 0, windowWidth, windowHeight)
+                glEnable(GL_DEBUG_OUTPUT)
+                glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS)
+
+                GLUtil.setupDebugMessageCallback()
 
                 glEnable(GL_MULTISAMPLE)
+
+                glViewport(0, 0, windowWidth, windowHeight)
 
                 setSizeCallback { width, height ->
                     glViewport(0, 0, width, height)
@@ -290,17 +297,6 @@ fun main() {
                 .load()
                 .use { ObjectFile.load(it) }
 
-            resource("font.gothic3")
-                .load()
-                .use { gothic3Font.load(it, 64, 0.5f) }
-
-            resource("font.montserrat")
-                .load()
-                .use { montserratFont.load(it, 64, 0.5f) }
-
-            glEnable(GL_DEBUG_OUTPUT)
-            glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS)
-
             programPrimary = program {
                 attach(GlShader.Type.Vertex) {
                     val string = resource("shader.primary.vertex")
@@ -313,6 +309,29 @@ fun main() {
 
                 attach(GlShader.Type.Fragment) {
                     val string = resource("shader.primary.fragment")
+                        .load()
+                        .use { it.bufferedReader().readText() }
+
+                    source(string)
+                    compile()
+                }
+
+                link()
+                validate()
+            }
+
+            programFont = program {
+                attach(GlShader.Type.Vertex) {
+                    val string = resource("shader.font.vertex")
+                        .load()
+                        .use { it.bufferedReader().readText() }
+
+                    source(string)
+                    compile()
+                }
+
+                attach(GlShader.Type.Fragment) {
+                    val string = resource("shader.font.fragment")
                         .load()
                         .use { it.bufferedReader().readText() }
 
@@ -349,10 +368,19 @@ fun main() {
 
             meshCube = objectCube.generate()
             meshPlane = objectPlane.generate()
+
+            resource("font.gothic3")
+                .load()
+                .use { gothic3Font.load(programFont, it, 64, 0.5f) }
+
+            resource("font.montserrat")
+                .load()
+                .use { montserratFont.load(programFont, it, 64, 0.5f) }
         }
 
         onStop {
             programPrimary.close()
+            programFont.close()
             programFlat.close()
 
             meshCube.close()

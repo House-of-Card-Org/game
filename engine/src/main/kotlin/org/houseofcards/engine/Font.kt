@@ -12,7 +12,6 @@ import org.lwjgl.system.MemoryUtil.NULL
 import org.lwjgl.util.freetype.FT_Face
 import org.lwjgl.util.freetype.FreeType.*
 import java.io.InputStream
-import java.lang.ClassLoader.getSystemResourceAsStream
 import java.nio.ByteBuffer
 import java.nio.channels.Channels
 import kotlin.math.ceil
@@ -89,38 +88,18 @@ class Font : AutoCloseable {
     )
 
     fun load(
+        program: GlProgram,
         data: ByteBuffer,
         fontSize: Int,
         scale: Float = 1.0f,
         faceIndex: Long = 0L,
     ) {
+        this.program = program
+
         val library = MemoryStack.stackPush().use { frame ->
             val libraryReference = frame.mallocPointer(1)
             FT_Init_FreeType(libraryReference)
             libraryReference.get()
-        }
-
-        program = program {
-            attach(GlShader.Type.Vertex) {
-                val string = getSystemResourceAsStream("shader/font.vertex.glsl")
-                    ?.use { it.bufferedReader().readText() }
-                    ?: error("failed to get shader resource")
-
-                source(string)
-                compile()
-            }
-
-            attach(GlShader.Type.Fragment) {
-                val string = getSystemResourceAsStream("shader/font.fragment.glsl")
-                    ?.use { it.bufferedReader().readText() }
-                    ?: error("failed to get shader resource")
-
-                source(string)
-                compile()
-            }
-
-            link()
-            validate()
         }
 
         val faceReference = PointerBuffer.allocateDirect(1)
@@ -245,6 +224,7 @@ class Font : AutoCloseable {
     }
 
     fun load(
+        program: GlProgram,
         stream: InputStream,
         fontSize: Int,
         scale: Float = 1.0f,
@@ -272,7 +252,13 @@ class Font : AutoCloseable {
             .put(bytes.toByteArray())
             .flip()
 
-        return load(data, fontSize, scale, faceIndex)
+        return load(
+            program,
+            data,
+            fontSize,
+            scale,
+            faceIndex,
+        )
     }
 
     fun measure(
@@ -520,7 +506,6 @@ class Font : AutoCloseable {
     }
 
     override fun close() {
-        program.close()
         texture.close()
         chars.clear()
 
