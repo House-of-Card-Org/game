@@ -1,5 +1,6 @@
 package org.houseofcards.engine
 
+import org.houseofcards.engine.ecs.*
 import org.joml.*
 import java.nio.ByteBuffer
 
@@ -43,4 +44,35 @@ fun ByteBuffer.put(value: Vector4ic): ByteBuffer {
     putInt(value[2])
     putInt(value[3])
     return this
+}
+
+fun Entity.button(
+    text: Getter<String>,
+    font: Font? = null,
+    scale: Float = 1.0f,
+    layout: UiLayout.() -> Unit = {},
+    action: (Engine) -> Unit = {},
+) {
+    lateinit var button: UiButton
+
+    component(::UiLayout) {
+        this.padding = UiInset(20.0f)
+        this.layout()
+    }
+    component(::UiPanel) {
+        this.background = getter {
+            if (button.hovered)
+                Vector4f(0.5f)
+            else
+                Vector4f(0.2f)
+        }
+    }
+    component(::UiText) {
+        this.text = text
+        this.font = font
+        this.scale = scale
+    }
+    button = component(::UiButton) {
+        this.action = action
+    }
 }
