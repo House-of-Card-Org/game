@@ -61,10 +61,11 @@ fun Entity.button(
     }
     component(::UiPanel) {
         this.background = {
-            if (button.hovered)
-                Vector4f(0.5f)
-            else
-                Vector4f(0.2f)
+            when {
+                button.pressed -> Vector4f(0.3f)
+                button.hovered -> Vector4f(0.5f)
+                else -> Vector4f(0.2f)
+            }
         }
     }
     component(::UiText) {

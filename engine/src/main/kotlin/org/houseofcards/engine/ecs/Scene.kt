@@ -8,9 +8,49 @@ import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.joml.Vector4f
 import org.joml.minus
+import org.lwjgl.glfw.GLFW
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.system.MemoryUtil.NULL
+import kotlin.math.ceil
+import kotlin.math.floor
 import kotlin.reflect.KClass
+
+private data class UiClip(
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+) {
+    val isEmpty: Boolean
+        get() = right <= left || bottom <= top
+
+    fun contains(point: Vector2f): Boolean =
+        point.x in left..<right && point.y in top..<bottom
+
+    fun intersect(other: UiClip): UiClip =
+        UiClip(
+            left = maxOf(left, other.left),
+            top = maxOf(top, other.top),
+            right = minOf(right, other.right),
+            bottom = minOf(bottom, other.bottom),
+        )
+
+    companion object {
+        fun viewport(size: Vector2f) =
+            UiClip(0.0f, 0.0f, size.x, size.y)
+
+        fun content(layout: UiLayout): UiClip {
+            val padding = layout.padding
+
+            return UiClip(
+                left = layout.position.x + padding.left,
+                top = layout.position.y + padding.top,
+                right = layout.position.x + layout.size.x - padding.right,
+                bottom = layout.position.y + layout.size.y - padding.bottom,
+            )
+        }
+    }
+}
 
 class Scene {
 
@@ -53,7 +93,6 @@ class Scene {
             if (!entity.enable) continue
 
             entity.get<UiRoot>() ?: continue
-            entity.get<UiLayout>() ?: continue
 
             measure(
                 engine,
@@ -71,61 +110,50 @@ class Scene {
 
     fun interact(
         engine: Engine,
-        cursor: Vector2f,
-        click: Boolean,
+        viewport: Vector2f,
+        location: Vector2f,
+        button: Int = -1,
+        action: Int = -1,
     ) {
-        for (entity in entities) {
+        val clip = UiClip.viewport(viewport)
+
+        for (entity in entities.asReversed()) {
             if (!entity.enable) continue
 
             entity.get<UiRoot>() ?: continue
-            entity.get<UiLayout>() ?: continue
 
-            interact(
-                engine,
-                cursor,
-                click,
-                entity,
-            )
+            if (interact(
+                    engine,
+                    clip,
+                    location,
+                    button,
+                    action,
+                    entity,
+                )
+            ) break
         }
     }
 
-    private fun interact(
-        engine: Engine,
-        cursor: Vector2f,
-        click: Boolean,
-        entity: Entity,
+    fun scroll(
+        viewport: Vector2f,
+        location: Vector2f,
+        delta: Vector2f,
     ) {
-        if (!entity.enable) return
+        val clip = UiClip.viewport(viewport)
 
-        val layout = entity.get<UiLayout>() ?: return
-        val button = entity.get<UiButton>()
+        for (entity in entities.asReversed()) {
+            if (!entity.enable) continue
 
-        if (button == null) {
-            for (entity in entity.entities) {
-                interact(
-                    engine,
-                    cursor,
-                    click,
+            entity.get<UiRoot>() ?: continue
+
+            if (scroll(
+                    clip,
+                    location,
+                    delta,
                     entity,
                 )
-            }
-            return
+            ) break
         }
-
-        val pre = button.pressed
-
-        button.hovered = false
-        button.pressed = false
-
-        if (cursor.x !in layout.horizontal) return
-        if (cursor.y !in layout.vertical) return
-
-        if (!pre && click) {
-            button.action(engine)
-        }
-
-        button.hovered = !click
-        button.pressed = click
     }
 
     fun draw(
@@ -134,20 +162,32 @@ class Scene {
         mesh: Mesh,
         viewport: Vector2f,
     ) {
+        val clip = UiClip.viewport(viewport)
+
         for (entity in entities) {
             if (!entity.enable) continue
 
             entity.get<UiRoot>() ?: continue
-            entity.get<UiLayout>() ?: continue
 
             draw(
                 engine,
                 program,
                 mesh,
                 viewport,
+                clip,
                 entity,
             )
         }
+
+        glDisable(GL_SCISSOR_TEST)
+    }
+
+    private fun touching(
+        layout: UiLayout,
+        location: Vector2f,
+    ): Boolean {
+        return location.x in layout.horizontal
+                && location.y in layout.vertical
     }
 
     private fun measure(
@@ -164,19 +204,28 @@ class Scene {
             (available.y - layout.padding.vertical).coerceAtLeast(0.0f),
         )
 
+        val available = when (layout) {
+            is UiScrollLayout -> when (layout.direction) {
+                UiDirection.Horizontal -> Vector2f(Float.POSITIVE_INFINITY, innerAvailable.y)
+                UiDirection.Vertical -> Vector2f(innerAvailable.x, Float.POSITIVE_INFINITY)
+            }
+
+            else -> innerAvailable
+        }
+
         val content = measureContent(
             engine,
             entity.components,
             UiConstraints(
-                maxWidth = innerAvailable.x,
-                maxHeight = innerAvailable.y,
+                maxWidth = available.x,
+                maxHeight = available.y,
             ),
         )
 
         for (entity in entity.entities) {
             measure(
                 engine,
-                innerAvailable,
+                available,
                 entity,
             )
         }
@@ -193,11 +242,25 @@ class Scene {
             }
 
             is UiGridLayout -> measureGrid(layouts, layout.columns, layout.gap)
+
+            is UiScrollLayout -> measureScroll(layouts)
         }
 
+        val minX = resolveMinimum(layout.minWidth, available.x)
+        val minY = resolveMinimum(layout.minHeight, available.y)
+
+        val maxX = resolveMaximum(layout.maxWidth, available.x)
+        val maxY = resolveMaximum(layout.maxHeight, available.y)
+
         layout.desiredSize.set(
-            maxOf(content.x, bounds.x) + layout.padding.horizontal,
-            maxOf(content.y, bounds.y) + layout.padding.vertical,
+            maxOf(
+                content.x,
+                bounds.x,
+            ).coerceAtLeast(minX).coerceAtMost(maxX) + layout.padding.horizontal,
+            maxOf(
+                content.y,
+                bounds.y,
+            ).coerceAtLeast(minY).coerceAtMost(maxY) + layout.padding.vertical,
         )
     }
 
@@ -276,6 +339,16 @@ class Scene {
         )
     }
 
+    private fun measureScroll(
+        layouts: List<UiLayout>,
+    ): Vector2f {
+        require(layouts.size == 1) { "scroll layout only allows for a single child layout" }
+
+        val layout = layouts.first()
+
+        return layout.desiredSize
+    }
+
     private fun resolveDimension(
         dimension: UiDimension,
         desired: Float,
@@ -322,14 +395,13 @@ class Scene {
         val min = resolveMinimum(minimum, available)
         val max = resolveMaximum(maximum, available)
 
-        val lower = min.coerceAtMost(max)
-        val upper = max.coerceAtLeast(lower)
-
         return resolveDimension(
             dimension,
             desired,
             available,
-        ).coerceIn(lower, upper)
+        )
+            .coerceAtLeast(min)
+            .coerceAtMost(max)
     }
 
     private fun arrange(
@@ -359,7 +431,7 @@ class Scene {
         val layouts =
             entity.entities
                 .filter { it.enable }
-                .mapNotNull { entity -> entity.get<UiLayout>()?.let { entity to it } }
+                .mapNotNull { it.get<UiLayout>() }
 
         when (layout) {
             is UiFlexLayout -> when (layout.direction) {
@@ -391,11 +463,20 @@ class Scene {
                 layout.justify,
                 layout.align,
             )
+
+            is UiScrollLayout -> arrangeScroll(
+                layouts,
+                innerPosition,
+                innerAvailable,
+                layout.direction,
+                layout.scroll,
+                layout.contentSize,
+            )
         }
     }
 
     private fun arrangeHorizontal(
-        layouts: List<Pair<Entity, UiLayout>>,
+        layouts: List<UiLayout>,
         position: Vector2f,
         available: Vector2f,
         gap: Float,
@@ -406,7 +487,7 @@ class Scene {
 
         val totalGap = gap * (layouts.size - 1)
 
-        val fixedWidth = layouts.map { (_, layout) ->
+        val fixedWidth = layouts.map { layout ->
             when (val width = layout.width) {
                 UiDimension.Fill -> 0.0f
                 else -> resolveSize(
@@ -419,7 +500,7 @@ class Scene {
             }
         }.sum()
 
-        val fillCount = layouts.count { (_, layout) -> layout.width == UiDimension.Fill }
+        val fillCount = layouts.count { layout -> layout.width == UiDimension.Fill }
 
         val remaining = (available.x - fixedWidth - totalGap)
             .coerceAtLeast(0.0f)
@@ -429,7 +510,7 @@ class Scene {
                 remaining / fillCount
             else 0.0f
 
-        val widths = layouts.map { (_, layout) ->
+        val widths = layouts.map { layout ->
             resolveSize(
                 when (val width = layout.width) {
                     UiDimension.Fill -> UiDimension.Fixed(fillWidth)
@@ -458,7 +539,7 @@ class Scene {
         var xOffset = offset
 
         for (i in layouts.indices) {
-            val (entity, layout) = layouts[i]
+            val layout = layouts[i]
             val width = widths[i]
 
             val height = resolveSize(
@@ -476,7 +557,7 @@ class Scene {
             }
 
             arrange(
-                entity,
+                layout.entity,
                 Vector2f(position.x + xOffset, position.y + yOffset),
                 Vector2f(width, height),
             )
@@ -486,7 +567,7 @@ class Scene {
     }
 
     private fun arrangeVertical(
-        layouts: List<Pair<Entity, UiLayout>>,
+        layouts: List<UiLayout>,
         position: Vector2f,
         available: Vector2f,
         gap: Float,
@@ -497,7 +578,7 @@ class Scene {
 
         val totalGap = gap * (layouts.size - 1)
 
-        val fixedHeight = layouts.map { (_, layout) ->
+        val fixedHeight = layouts.map { layout ->
             when (val height = layout.height) {
                 UiDimension.Fill -> 0.0f
                 else -> resolveSize(
@@ -510,7 +591,7 @@ class Scene {
             }
         }.sum()
 
-        val fillCount = layouts.count { (_, layout) -> layout.height == UiDimension.Fill }
+        val fillCount = layouts.count { layout -> layout.height == UiDimension.Fill }
 
         val remaining = (available.y - fixedHeight - totalGap)
             .coerceAtLeast(0.0f)
@@ -520,7 +601,7 @@ class Scene {
                 remaining / fillCount
             else 0.0f
 
-        val heights = layouts.map { (_, layout) ->
+        val heights = layouts.map { layout ->
             resolveSize(
                 when (val height = layout.height) {
                     UiDimension.Fill -> UiDimension.Fixed(fillHeight)
@@ -549,7 +630,7 @@ class Scene {
         var yOffset = offset
 
         for (i in layouts.indices) {
-            val (entity, layout) = layouts[i]
+            val layout = layouts[i]
             val height = heights[i]
 
             val width = resolveSize(
@@ -567,7 +648,7 @@ class Scene {
             }
 
             arrange(
-                entity,
+                layout.entity,
                 Vector2f(position.x + xOffset, position.y + yOffset),
                 Vector2f(width, height),
             )
@@ -577,7 +658,7 @@ class Scene {
     }
 
     private fun arrangeGrid(
-        layouts: List<Pair<Entity, UiLayout>>,
+        layouts: List<UiLayout>,
         position: Vector2f,
         available: Vector2f,
         columns: Int,
@@ -594,9 +675,7 @@ class Scene {
         val columnSize = FloatArray(columns)
         val rowSize = FloatArray(rows)
 
-        for ((index, entry) in layouts.withIndex()) {
-            val layout = entry.second
-
+        for ((index, layout) in layouts.withIndex()) {
             val column = index % columns
             val row = index / columns
 
@@ -670,9 +749,7 @@ class Scene {
             y += rowSize[row] + verticalSpacing
         }
 
-        for ((index, entry) in layouts.withIndex()) {
-            val (entity, layout) = entry
-
+        for ((index, layout) in layouts.withIndex()) {
             val column = index % columns
             val row = index / columns
 
@@ -698,7 +775,7 @@ class Scene {
             )
 
             arrange(
-                entity,
+                layout.entity,
                 Vector2f(
                     columnPosition[column],
                     rowPosition[row],
@@ -711,18 +788,140 @@ class Scene {
         }
     }
 
+    private fun arrangeScroll(
+        layouts: List<UiLayout>,
+        innerPosition: Vector2f,
+        innerAvailable: Vector2f,
+        direction: UiDirection,
+        scroll: Float,
+        contentSize: Vector2f,
+    ) {
+        require(layouts.size == 1) { "scroll layout only allows for a single child layout" }
+
+        val layout = layouts.first()
+
+        val position = when (direction) {
+            UiDirection.Horizontal -> Vector2f(
+                innerPosition.x - scroll,
+                innerPosition.y,
+            )
+
+            UiDirection.Vertical -> Vector2f(
+                innerPosition.x,
+                innerPosition.y - scroll,
+            )
+        }
+
+        val available = when (direction) {
+            UiDirection.Horizontal -> Vector2f(
+                layout.desiredSize.x,
+                innerAvailable.y,
+            )
+
+            UiDirection.Vertical -> Vector2f(
+                innerAvailable.x,
+                layout.desiredSize.y,
+            )
+        }
+
+        arrange(
+            layout.entity,
+            position,
+            available,
+        )
+
+        contentSize.set(layout.size)
+    }
+
+    private fun interact(
+        engine: Engine,
+        parentClip: UiClip,
+        location: Vector2f,
+        button: Int,
+        action: Int,
+        entity: Entity,
+    ): Boolean {
+        if (!entity.enable) return false
+
+        val layout = entity.get<UiLayout>() ?: return false
+
+        val clip = clip(layout, parentClip)
+
+        for (entity in entity.entities.asReversed()) {
+            if (interact(
+                    engine,
+                    clip,
+                    location,
+                    button,
+                    action,
+                    entity,
+                )
+            ) return true
+        }
+
+        val component = entity.get<UiButton>() ?: return false
+
+        val pre = component.pressed
+
+        component.hovered = parentClip.contains(location) && touching(layout, location)
+        component.pressed = component.hovered && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && action != GLFW.GLFW_RELEASE
+
+        if (!pre && component.pressed && component.enabled) {
+            component.action(engine)
+        }
+
+        return component.hovered
+    }
+
+    private fun scroll(
+        parentClip: UiClip,
+        location: Vector2f,
+        delta: Vector2f,
+        entity: Entity,
+    ): Boolean {
+        if (!entity.enable) return false
+
+        val layout = entity.get<UiLayout>() ?: return false
+
+        val clip = clip(layout, parentClip)
+
+        for (entity in entity.entities) {
+            if (scroll(
+                    clip,
+                    location,
+                    delta,
+                    entity,
+                )
+            ) return true
+        }
+
+        if (layout !is UiScrollLayout) return false
+
+        if (!parentClip.contains(location) || !touching(layout, location)) return false
+
+        layout.scroll = (layout.scroll - when (layout.direction) {
+            UiDirection.Horizontal -> delta.x
+            UiDirection.Vertical -> delta.y
+        } * 20.0f).coerceIn(0.0f, layout.maxScroll)
+
+        return true
+    }
+
     private fun draw(
         engine: Engine,
         program: GlProgram,
         mesh: Mesh,
         viewport: Vector2f,
+        parentClip: UiClip,
         entity: Entity,
     ) {
         if (!entity.enable) return
 
-        val layout: UiLayout = entity.get() ?: return
+        val layout = entity.get<UiLayout>() ?: return
 
-        when (val component: UiPanel? = entity.get()) {
+        applyScissor(parentClip, viewport)
+
+        when (val component = entity.get<UiPanel>()) {
             null -> Unit
             else -> when (val background = component.background) {
                 null -> Unit
@@ -737,7 +936,7 @@ class Scene {
             }
         }
 
-        when (val component: UiText? = entity.get()) {
+        when (val component = entity.get<UiText>()) {
             null -> Unit
             else -> {
                 val text = component.text
@@ -761,15 +960,36 @@ class Scene {
             }
         }
 
+        val clip = clip(layout, parentClip)
+
         for (entity in entity.entities) {
             draw(
                 engine,
                 program,
                 mesh,
                 viewport,
+                clip,
                 entity,
             )
         }
+    }
+
+    private fun applyScissor(
+        clip: UiClip,
+        viewport: Vector2f,
+    ) {
+        val left = floor(clip.left).toInt()
+        val top = floor(clip.top).toInt()
+        val right = ceil(clip.right).toInt()
+        val bottom = ceil(clip.bottom).toInt()
+
+        glEnable(GL_SCISSOR_TEST)
+        glScissor(
+            left,
+            viewport.y.toInt() - bottom,
+            (right - left).coerceAtLeast(0),
+            (bottom - top).coerceAtLeast(0),
+        )
     }
 
     private fun drawRect(
@@ -780,7 +1000,7 @@ class Scene {
         size: Vector2f,
         color: Vector4f,
     ) {
-        program.bind {
+        program.bind { program ->
             val projection = Matrix4f()
             projection.ortho2D(0.0f, viewport.x, viewport.y, 0.0f)
 
@@ -827,6 +1047,15 @@ class Scene {
         wrap,
         color,
     )
+
+    private fun clip(
+        layout: UiLayout,
+        parentClip: UiClip,
+    ): UiClip {
+        if (layout !is UiScrollLayout) return parentClip
+
+        return parentClip.intersect(UiClip.content(layout))
+    }
 }
 
 fun scene(block: Scene.() -> Unit): Scene {

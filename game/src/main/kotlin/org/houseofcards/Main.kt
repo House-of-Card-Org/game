@@ -11,7 +11,6 @@ import org.joml.Math.toRadians
 import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.joml.Vector4f
-import org.lwjgl.glfw.GLFW
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.opengl.GL45.*
 import org.lwjgl.opengl.GLUtil
@@ -25,15 +24,17 @@ fun Entity.hero(text: String, font: Font) {
         this.padding = UiInset(20.0f)
         this.width = UiDimension.Fill
         this.height = UiDimension.Fill
+        this.minHeight = UiDimension.Fixed(400.0f)
         this.justify = UiAlign.Center
         this.align = UiAlign.Center
     }
     component(::UiPanel) {
         this.background = {
-            if (button.hovered)
-                Vector4f(0.5f)
-            else
-                Vector4f(0.2f)
+            when {
+                button.pressed -> Vector4f(0.3f)
+                button.hovered -> Vector4f(0.5f)
+                else -> Vector4f(0.2f)
+            }
         }
     }
     button = component(::UiButton) {
@@ -168,16 +169,24 @@ fun main() {
             }
 
             entity {
-                component(::UiGridLayout) {
-                    this.columns = 3
-                    this.gap.set(20.0f)
+                component(::UiScrollLayout) {
                     this.width = UiDimension.Fill
                     this.height = UiDimension.Fill
+                    this.direction = UiDirection.Vertical
                 }
 
-                for (i in 0 until 6) {
-                    entity {
-                        hero("Hero ${i + 1}", gothic3Font)
+                entity {
+                    component(::UiGridLayout) {
+                        this.columns = 3
+                        this.gap.set(20.0f)
+                        this.width = UiDimension.Fill
+                        this.height = UiDimension.Fill
+                    }
+
+                    for (i in 0 until 24) {
+                        entity {
+                            hero("Hero ${i + 1}", gothic3Font)
+                        }
                     }
                 }
             }
@@ -282,6 +291,23 @@ fun main() {
                 }
 
                 show()
+            }
+
+            window.onPointer { location, delta, button, action ->
+                val viewport = Vector2f(windowWidth.toFloat(), windowHeight.toFloat())
+
+                sceneMenu.scroll(
+                    viewport,
+                    location,
+                    delta,
+                )
+                sceneMenu.interact(
+                    this,
+                    viewport,
+                    location,
+                    button,
+                    action,
+                )
             }
 
             val objectCube = resource("object.cube")
@@ -440,17 +466,9 @@ fun main() {
 
             val viewport = Vector2f(windowWidth.toFloat(), windowHeight.toFloat())
 
-            val cursor = window.getCursorPosition()
-            val click = window.isMouseDown(GLFW.GLFW_MOUSE_BUTTON_LEFT)
-
             sceneMenu.layout(
                 this,
                 viewport,
-            )
-            sceneMenu.interact(
-                this,
-                cursor,
-                click,
             )
             sceneMenu.draw(
                 this,

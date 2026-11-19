@@ -8,6 +8,8 @@ import org.lwjgl.system.MemoryUtil.NULL
 
 class Window : AutoCloseable {
 
+    typealias PointerHandler = (location: Vector2f, delta: Vector2f, button: Int, action: Int) -> Unit
+
     private val window: Long
 
     private data class Key(
@@ -17,6 +19,8 @@ class Window : AutoCloseable {
 
     private val keys = mutableMapOf<Int, Key>()
     private val names = mutableMapOf<String, Int>()
+
+    private val pointerHandlers = mutableListOf<PointerHandler>()
 
     companion object {
         private val valid = setOf(
@@ -159,6 +163,49 @@ class Window : AutoCloseable {
         require(window != NULL)
 
         glfwSetInputMode(window, GLFW_STICKY_KEYS, GLFW_TRUE)
+        glfwSetInputMode(window, GLFW_LOCK_KEY_MODS, GLFW_TRUE)
+
+        glfwSetCursorPosCallback(window) { _, x, y ->
+            val location = Vector2f(x.toFloat(), y.toFloat())
+            val delta = Vector2f()
+
+            for (block in pointerHandlers) {
+                block(location, delta, -1, -1)
+            }
+        }
+
+        glfwSetMouseButtonCallback(window) { window, button, action, _ ->
+            val posX = DoubleArray(1)
+            val posY = DoubleArray(1)
+            glfwGetCursorPos(window, posX, posY)
+
+            val location = Vector2f(
+                posX[0].toFloat(),
+                posY[0].toFloat(),
+            )
+            val delta = Vector2f()
+
+            for (block in pointerHandlers) {
+                block(location, delta, button, action)
+            }
+        }
+
+        glfwSetScrollCallback(window) { window, x, y ->
+            val posX = DoubleArray(1)
+            val posY = DoubleArray(1)
+            glfwGetCursorPos(window, posX, posY)
+
+            val location = Vector2f(
+                posX[0].toFloat(),
+                posY[0].toFloat(),
+            )
+
+            val delta = Vector2f(x.toFloat(), y.toFloat())
+
+            for (block in pointerHandlers) {
+                block(location, delta, -1, -1)
+            }
+        }
 
         for (key in GLFW_KEY_SPACE..GLFW_KEY_LAST) {
             if (key !in valid)
@@ -347,15 +394,8 @@ class Window : AutoCloseable {
         return isKeyHold(key)
     }
 
-    fun getCursorPosition(): Vector2f {
-        val xpos = DoubleArray(1)
-        val ypos = DoubleArray(1)
-        glfwGetCursorPos(window, xpos, ypos)
-        return Vector2f(xpos[0].toFloat(), ypos[0].toFloat())
-    }
-
-    fun isMouseDown(button: Int): Boolean {
-        return glfwGetMouseButton(window, button) == GLFW_PRESS
+    fun onPointer(block: PointerHandler) {
+        pointerHandlers.add(block)
     }
 
     override fun close() {

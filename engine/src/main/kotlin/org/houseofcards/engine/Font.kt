@@ -479,7 +479,7 @@ class Font : AutoCloseable {
             cache[text] = mesh
         }
 
-        program.bind {
+        program.bind { program ->
             val model = Matrix4f()
             model.translate(x, y, 0.0f)
             model.scale(scale, scale, 1.0f)
