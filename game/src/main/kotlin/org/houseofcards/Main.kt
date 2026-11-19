@@ -168,23 +168,17 @@ fun main() {
             }
 
             entity {
-                component(::UiFlexLayout) {
-                    this.direction = UiDirection.Horizontal
-                    this.gap = 20.0f
+                component(::UiGridLayout) {
+                    this.columns = 3
+                    this.gap.set(20.0f)
                     this.width = UiDimension.Fill
                     this.height = UiDimension.Fill
                 }
 
-                entity {
-                    hero("Hero 1", gothic3Font)
-                }
-
-                entity {
-                    hero("Hero 2", gothic3Font)
-                }
-
-                entity {
-                    hero("Hero 3", gothic3Font)
+                for (i in 0 until 6) {
+                    entity {
+                        hero("Hero ${i + 1}", gothic3Font)
+                    }
                 }
             }
         }

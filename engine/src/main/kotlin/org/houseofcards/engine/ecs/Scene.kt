@@ -585,15 +585,56 @@ class Scene {
         justify: UiAlign,
         align: UiAlign,
     ) {
+        require(columns > 0) { "Grid must have at least one column" }
+
         if (layouts.isEmpty()) return
 
         val rows = (layouts.size + columns - 1) / columns
 
-        val size = measureGrid(layouts.map { it.second }, columns, gap)
+        val columnSize = FloatArray(columns)
+        val rowSize = FloatArray(rows)
 
-        val free = (available - size).max(Vector2f(0.0f))
+        for ((index, entry) in layouts.withIndex()) {
+            val layout = entry.second
 
-        val (horizontalOffset, verticalOffset) = when (justify) {
+            val column = index % columns
+            val row = index / columns
+
+            columnSize[column] = maxOf(columnSize[column], layout.desiredSize.x)
+            rowSize[row] = maxOf(rowSize[row], layout.desiredSize.y)
+        }
+
+        val totalGap = Vector2f(
+            gap.x * (columns - 1),
+            gap.y * (rows - 1),
+        )
+
+        val intrinsicSize = Vector2f(
+            columnSize.sum() + totalGap.x,
+            rowSize.sum() + totalGap.y,
+        )
+
+        val remaining = (available - intrinsicSize).max(Vector2f(0.0f))
+
+        val extraColumnSize = remaining.x / columns
+        val extraRowSize = remaining.y / rows
+
+        for (column in columnSize.indices) {
+            columnSize[column] += extraColumnSize
+        }
+
+        for (row in rowSize.indices) {
+            rowSize[row] += extraRowSize
+        }
+
+        val gridSize = Vector2f(
+            columnSize.sum() + totalGap.x,
+            rowSize.sum() + totalGap.y,
+        )
+
+        val free = (available - gridSize).max(Vector2f(0.0f))
+
+        val (horizontalOffset, horizontalSpacing) = when (justify) {
             UiAlign.Start -> 0.0f to gap.x
             UiAlign.Center -> free.x / 2.0f to gap.x
             UiAlign.End -> free.x to gap.x
@@ -601,6 +642,72 @@ class Scene {
                 1 -> gap.x
                 else -> gap.x + free.x / (columns - 1)
             }
+        }
+
+        val (verticalOffset, verticalSpacing) = when (align) {
+            UiAlign.Start -> 0.0f to gap.y
+            UiAlign.Center -> free.y / 2.0f to gap.y
+            UiAlign.End -> free.y to gap.y
+            UiAlign.SpaceBetween -> 0.0f to when (rows) {
+                1 -> gap.y
+                else -> gap.y + free.y / (rows - 1)
+            }
+        }
+
+        val columnPosition = FloatArray(columns)
+
+        var x = position.x + horizontalOffset
+        for (column in 0 until columns) {
+            columnPosition[column] = x
+            x += columnSize[column] + horizontalSpacing
+        }
+
+        val rowPosition = FloatArray(rows)
+
+        var y = position.y + verticalOffset
+        for (row in 0 until rows) {
+            rowPosition[row] = y
+            y += rowSize[row] + verticalSpacing
+        }
+
+        for ((index, entry) in layouts.withIndex()) {
+            val (entity, layout) = entry
+
+            val column = index % columns
+            val row = index / columns
+
+            val cell = Vector2f(
+                columnSize[column],
+                rowSize[row],
+            )
+
+            val width = resolveSize(
+                layout.width,
+                layout.minWidth,
+                layout.maxWidth,
+                layout.desiredSize.x,
+                cell.x,
+            )
+
+            val height = resolveSize(
+                layout.height,
+                layout.minHeight,
+                layout.maxHeight,
+                layout.desiredSize.y,
+                cell.y,
+            )
+
+            arrange(
+                entity,
+                Vector2f(
+                    columnPosition[column],
+                    rowPosition[row],
+                ),
+                Vector2f(
+                    width,
+                    height,
+                ),
+            )
         }
     }
 
