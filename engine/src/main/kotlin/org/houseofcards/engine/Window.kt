@@ -1,6 +1,7 @@
 package org.houseofcards.engine
 
 import org.joml.Vector2f
+import org.joml.Vector2i
 import org.lwjgl.glfw.Callbacks.glfwFreeCallbacks
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.opengl.GL
@@ -21,6 +22,13 @@ class Window : AutoCloseable {
     private val names = mutableMapOf<String, Int>()
 
     private val pointerHandlers = mutableListOf<PointerHandler>()
+
+    var width: Int
+        private set
+    var height: Int
+        private set
+
+    val viewport get() = Vector2i(width, height)
 
     companion object {
         private val valid = setOf(
@@ -148,6 +156,9 @@ class Window : AutoCloseable {
     }
 
     constructor(width: Int, height: Int, title: String) {
+        this.width = width
+        this.height = height
+
         glfwDefaultWindowHints()
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE)
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE)
@@ -164,6 +175,11 @@ class Window : AutoCloseable {
 
         glfwSetInputMode(window, GLFW_STICKY_KEYS, GLFW_TRUE)
         glfwSetInputMode(window, GLFW_LOCK_KEY_MODS, GLFW_TRUE)
+
+        glfwSetWindowSizeCallback(window) { _, width, height ->
+            this.width = width
+            this.height = height
+        }
 
         glfwSetCursorPosCallback(window) { _, x, y ->
             val location = Vector2f(x.toFloat(), y.toFloat())
@@ -319,10 +335,6 @@ class Window : AutoCloseable {
 
     fun swapBuffers() {
         glfwSwapBuffers(window)
-    }
-
-    fun setSizeCallback(callback: (width: Int, height: Int) -> Unit) {
-        glfwSetWindowSizeCallback(window) { _, width, height -> callback(width, height) }
     }
 
     fun pollKeys() {

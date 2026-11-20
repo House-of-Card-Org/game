@@ -12,6 +12,9 @@ class Entity(
     val components = mutableListOf<Component>()
     val entities = mutableListOf<Entity>()
 
+    val transform: Transform?
+        get() = get()
+
     fun <T : Component> component(factory: (Entity) -> T, block: T.() -> Unit = {}): T {
         val component = factory(this).apply(block)
         components += component

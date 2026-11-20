@@ -4,10 +4,7 @@ import org.houseofcards.engine.Engine
 import org.houseofcards.engine.Font
 import org.houseofcards.engine.Mesh
 import org.houseofcards.engine.gl.GlProgram
-import org.joml.Matrix4f
-import org.joml.Vector2f
-import org.joml.Vector4f
-import org.joml.minus
+import org.joml.*
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.system.MemoryUtil.NULL
@@ -21,9 +18,6 @@ private data class UiClip(
     val right: Float,
     val bottom: Float,
 ) {
-    val isEmpty: Boolean
-        get() = right <= left || bottom <= top
-
     fun contains(point: Vector2f): Boolean =
         point.x in left..<right && point.y in top..<bottom
 
@@ -36,8 +30,8 @@ private data class UiClip(
         )
 
     companion object {
-        fun viewport(size: Vector2f) =
-            UiClip(0.0f, 0.0f, size.x, size.y)
+        fun viewport(size: Vector2i) =
+            UiClip(0.0f, 0.0f, size.x.toFloat(), size.y.toFloat())
 
         fun content(layout: UiLayout): UiClip {
             val padding = layout.padding
@@ -85,10 +79,9 @@ class Scene {
         return allWith(T::class)
     }
 
-    fun layout(
-        engine: Engine,
-        viewport: Vector2f,
-    ) {
+    fun layout(engine: Engine) {
+        val viewport = Vector2f(engine.window.viewport)
+
         for (entity in entities) {
             if (!entity.enable) continue
 
@@ -110,12 +103,11 @@ class Scene {
 
     fun interact(
         engine: Engine,
-        viewport: Vector2f,
         location: Vector2f,
         button: Int = -1,
         action: Int = -1,
     ) {
-        val clip = UiClip.viewport(viewport)
+        val clip = UiClip.viewport(engine.window.viewport)
 
         for (entity in entities.asReversed()) {
             if (!entity.enable) continue
@@ -135,11 +127,11 @@ class Scene {
     }
 
     fun scroll(
-        viewport: Vector2f,
+        engine: Engine,
         location: Vector2f,
         delta: Vector2f,
     ) {
-        val clip = UiClip.viewport(viewport)
+        val clip = UiClip.viewport(engine.window.viewport)
 
         for (entity in entities.asReversed()) {
             if (!entity.enable) continue
@@ -160,9 +152,8 @@ class Scene {
         engine: Engine,
         program: GlProgram,
         mesh: Mesh,
-        viewport: Vector2f,
     ) {
-        val clip = UiClip.viewport(viewport)
+        val clip = UiClip.viewport(engine.window.viewport)
 
         for (entity in entities) {
             if (!entity.enable) continue
@@ -173,7 +164,6 @@ class Scene {
                 engine,
                 program,
                 mesh,
-                viewport,
                 clip,
                 entity,
             )
@@ -911,7 +901,6 @@ class Scene {
         engine: Engine,
         program: GlProgram,
         mesh: Mesh,
-        viewport: Vector2f,
         parentClip: UiClip,
         entity: Entity,
     ) {
@@ -919,16 +908,16 @@ class Scene {
 
         val layout = entity.get<UiLayout>() ?: return
 
-        applyScissor(parentClip, viewport)
+        applyScissor(engine, parentClip)
 
         when (val component = entity.get<UiPanel>()) {
             null -> Unit
             else -> when (val background = component.background) {
                 null -> Unit
                 else -> drawRect(
+                    engine,
                     program,
                     mesh,
-                    viewport,
                     layout.position,
                     layout.size,
                     background(engine),
@@ -945,8 +934,8 @@ class Scene {
                 when {
                     text == null || font == null -> Unit
                     else -> drawText(
+                        engine,
                         font,
-                        viewport,
                         text(engine),
                         Vector2f(
                             layout.position.x + layout.padding.left,
@@ -954,7 +943,7 @@ class Scene {
                         ),
                         component.scale,
                         layout.size.x - layout.padding.horizontal,
-                        component.color
+                        component.color,
                     )
                 }
             }
@@ -967,7 +956,6 @@ class Scene {
                 engine,
                 program,
                 mesh,
-                viewport,
                 clip,
                 entity,
             )
@@ -975,8 +963,8 @@ class Scene {
     }
 
     private fun applyScissor(
+        engine: Engine,
         clip: UiClip,
-        viewport: Vector2f,
     ) {
         val left = floor(clip.left).toInt()
         val top = floor(clip.top).toInt()
@@ -986,23 +974,28 @@ class Scene {
         glEnable(GL_SCISSOR_TEST)
         glScissor(
             left,
-            viewport.y.toInt() - bottom,
+            engine.window.viewport.y - bottom,
             (right - left).coerceAtLeast(0),
             (bottom - top).coerceAtLeast(0),
         )
     }
 
     private fun drawRect(
+        engine: Engine,
         program: GlProgram,
         mesh: Mesh,
-        viewport: Vector2f,
         position: Vector2f,
         size: Vector2f,
         color: Vector4f,
     ) {
         program.bind { program ->
             val projection = Matrix4f()
-            projection.ortho2D(0.0f, viewport.x, viewport.y, 0.0f)
+            projection.ortho2D(
+                0.0f,
+                engine.window.viewport.x.toFloat(),
+                engine.window.viewport.y.toFloat(),
+                0.0f,
+            )
 
             val model = Matrix4f()
             model.translate(
@@ -1018,7 +1011,7 @@ class Scene {
             program.uniform("u_projection", false, projection)
             program.uniform("u_model", false, model)
 
-            mesh.bind {
+            mesh.bind { _, mesh ->
                 glDrawElements(
                     GL_TRIANGLES,
                     mesh.count,
@@ -1030,16 +1023,16 @@ class Scene {
     }
 
     private fun drawText(
+        engine: Engine,
         font: Font,
-        viewport: Vector2f,
         text: String,
         position: Vector2f,
         scale: Float,
         wrap: Float,
         color: Vector4f,
     ) = font.draw(
-        viewport.x,
-        viewport.y,
+        engine.window.viewport.x,
+        engine.window.viewport.y,
         text,
         position.x,
         position.y,

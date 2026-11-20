@@ -9,7 +9,6 @@ import org.houseofcards.engine.gl.GlShader
 import org.houseofcards.engine.gl.program
 import org.joml.Math.toRadians
 import org.joml.Matrix4f
-import org.joml.Vector2f
 import org.joml.Vector4f
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.opengl.GL45.*
@@ -250,7 +249,7 @@ fun main() {
         }
     }
 
-    val engine = engine {
+    val engine = engine("House of Cards") {
         lateinit var programPrimary: GlProgram
         lateinit var programFont: GlProgram
         lateinit var programFlat: GlProgram
@@ -258,56 +257,25 @@ fun main() {
         lateinit var meshCube: Mesh
         lateinit var meshPlane: Mesh
 
-        lateinit var window: Window
-
-        var windowWidth = 0
-        var windowHeight = 0
-
         var angleX = 0.0
         var angleY = 0.0
 
         onStart {
-            windowWidth = 1200
-            windowHeight = 800
+            window.setSwapInterval(1)
+            window.createCapabilities()
 
-            window = window(windowWidth, windowHeight, "Hello world!") {
-                setSwapInterval(1)
-                createCapabilities()
+            GLUtil.setupDebugMessageCallback()
 
-                glEnable(GL_DEBUG_OUTPUT)
-                glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS)
+            glEnable(GL_DEBUG_OUTPUT)
+            glEnable(GL_DEBUG_OUTPUT_SYNCHRONOUS)
 
-                GLUtil.setupDebugMessageCallback()
+            glEnable(GL_MULTISAMPLE)
 
-                glEnable(GL_MULTISAMPLE)
-
-                glViewport(0, 0, windowWidth, windowHeight)
-
-                setSizeCallback { width, height ->
-                    glViewport(0, 0, width, height)
-
-                    windowWidth = width
-                    windowHeight = height
-                }
-
-                show()
-            }
+            window.show()
 
             window.onPointer { location, delta, button, action ->
-                val viewport = Vector2f(windowWidth.toFloat(), windowHeight.toFloat())
-
-                sceneMenu.scroll(
-                    viewport,
-                    location,
-                    delta,
-                )
-                sceneMenu.interact(
-                    this,
-                    viewport,
-                    location,
-                    button,
-                    action,
-                )
+                sceneMenu.scroll(this, location, delta)
+                sceneMenu.interact(this, location, button, action)
             }
 
             val objectCube = resource("object.cube")
@@ -398,6 +366,13 @@ fun main() {
                 .use { montserratFont.load(programFont, it, 64, 0.5f) }
         }
 
+        onFrame {
+            glViewport(0, 0, window.width, window.height)
+
+            angleX += delta.toDouble(DurationUnit.SECONDS) * 0.23f
+            angleY += delta.toDouble(DurationUnit.SECONDS) * 0.57f
+        }
+
         onStop {
             programPrimary.close()
             programFont.close()
@@ -410,14 +385,14 @@ fun main() {
             montserratFont.close()
         }
 
-        val layerBackground = layer {
+        layer(true) {
             glClearColor(0.05f, 0.05f, 0.05f, 1.0f)
             glClearDepthf(1.0f)
 
             glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
         }
 
-        val layerCube = layer {
+        layer(true) {
             glEnable(GL_BLEND)
             glEnable(GL_DEPTH_TEST)
             glEnable(GL_CULL_FACE)
@@ -426,7 +401,7 @@ fun main() {
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
             programPrimary.bind {
-                val a = windowWidth.toFloat() / windowHeight.toFloat()
+                val a = window.width.toFloat() / window.height.toFloat()
 
                 val projection = Matrix4f()
                 projection.perspective(toRadians(90.0f), a, 0.01f, 100.0f)
@@ -443,10 +418,10 @@ fun main() {
                 programPrimary.uniform("u_bound", 0)
                 programPrimary.uniform("u_color", Vector4f(1.0f))
 
-                meshCube.bind {
+                meshCube.bind { _, mesh ->
                     glDrawElements(
                         GL_TRIANGLES,
-                        meshCube.count,
+                        mesh.count,
                         GL_UNSIGNED_INT,
                         NULL,
                     )
@@ -458,36 +433,17 @@ fun main() {
             glDisable(GL_CULL_FACE)
         }
 
-        val layerMenu = layer {
+        layer(true) {
             glEnable(GL_BLEND)
 
             glBlendEquation(GL_FUNC_ADD)
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
-            val viewport = Vector2f(windowWidth.toFloat(), windowHeight.toFloat())
-
-            sceneMenu.layout(
-                this,
-                viewport,
-            )
-            sceneMenu.draw(
-                this,
-                programFlat,
-                meshPlane,
-                viewport,
-            )
+            sceneMenu.layout(this)
+            sceneMenu.draw(this, programFlat, meshPlane)
 
             glDisable(GL_BLEND)
         }
-
-        onFrame {
-            angleX += delta.toDouble(DurationUnit.SECONDS) * 0.23f
-            angleY += delta.toDouble(DurationUnit.SECONDS) * 0.57f
-        }
-
-        enable(layerBackground)
-        enable(layerCube)
-        enable(layerMenu)
     }
 
     engine.use(Engine::run)

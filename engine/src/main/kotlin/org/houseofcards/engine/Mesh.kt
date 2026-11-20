@@ -1,5 +1,6 @@
 package org.houseofcards.engine
 
+import org.houseofcards.engine.gl.GlVertexArray
 import org.houseofcards.engine.gl.buffer
 import org.houseofcards.engine.gl.vertexArray
 
@@ -21,9 +22,9 @@ class Mesh(layout: Layout) : AutoCloseable {
 
     var count = 0
 
-    fun bind(block: (Mesh) -> Unit) {
-        vertexArray.bind {
-            block(this)
+    fun bind(block: (GlVertexArray, Mesh) -> Unit) {
+        vertexArray.bind { vertexArray ->
+            block(vertexArray, this)
         }
     }
 

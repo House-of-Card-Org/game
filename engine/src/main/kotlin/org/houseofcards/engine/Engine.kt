@@ -5,13 +5,12 @@ import org.lwjgl.glfw.GLFWErrorCallback
 import kotlin.math.ceil
 import kotlin.time.*
 
-class Engine : AutoCloseable, Runnable {
+class Engine(title: String) : AutoCloseable, Runnable {
 
     private class Layer(
+        var active: Boolean,
         val block: Engine.() -> Unit,
-    ) {
-        var active = false
-    }
+    )
 
     private val onStart = mutableListOf<Engine.() -> Unit>()
     private val onFrame = mutableListOf<Engine.() -> Unit>()
@@ -19,10 +18,16 @@ class Engine : AutoCloseable, Runnable {
 
     private val layers = mutableListOf<Layer>()
 
-    private val windows = mutableListOf<Window>()
     private val slot = (1.0 / 60.0).toDuration(DurationUnit.SECONDS)
 
-    private val resources: Map<String, Resource>
+    private val resources: Map<String, Resource> =
+        parseJson(
+            Resource("resources.json")
+                .load()
+                .use { it.reader().readText() }
+        ).fromJson()
+
+    val window: Window
 
     var frame: Instant? = null
         private set
@@ -36,14 +41,14 @@ class Engine : AutoCloseable, Runnable {
             1L
 
     init {
-        resources = parseJson(Resource("resources.json").load().use { it.reader().readText() }).fromJson()
-
         GLFWErrorCallback.createPrint(System.err).set()
 
         require(glfwInit())
 
         println(glfwGetPlatform())
         println(glfwGetVersionString())
+
+        window = Window(1200, 800, title)
     }
 
     fun resource(name: String): Resource {
@@ -62,9 +67,9 @@ class Engine : AutoCloseable, Runnable {
         onStop.add(block)
     }
 
-    fun layer(block: Engine.() -> Unit): Int {
+    fun layer(active: Boolean = false, block: Engine.() -> Unit): Int {
         val index = layers.size
-        layers.add(Layer(block))
+        layers.add(Layer(active, block))
         return index
     }
 
@@ -78,12 +83,6 @@ class Engine : AutoCloseable, Runnable {
 
     fun disable(index: Int) {
         layers[index].active = false
-    }
-
-    fun window(width: Int, height: Int, title: String, block: Window.() -> Unit): Window {
-        val window = Window(width, height, title)
-        windows += window
-        return window.apply(block)
     }
 
     override fun run() {
@@ -101,9 +100,7 @@ class Engine : AutoCloseable, Runnable {
     }
 
     fun interrupt() {
-        for (window in windows) {
-            window.shouldClose(true)
-        }
+        window.shouldClose(true)
     }
 
     private fun frame(): Boolean {
@@ -114,8 +111,7 @@ class Engine : AutoCloseable, Runnable {
         }
         frame = now
 
-        for (window in windows)
-            window.pollKeys()
+        window.pollKeys()
 
         onFrame.forEach(this::apply)
 
@@ -123,8 +119,7 @@ class Engine : AutoCloseable, Runnable {
             if (layer.active)
                 apply(layer.block)
 
-        for (window in windows)
-            window.swapBuffers()
+        window.swapBuffers()
 
         while (true) {
             val end = Clock.System.now()
@@ -135,11 +130,7 @@ class Engine : AutoCloseable, Runnable {
 
             glfwPollEvents()
 
-            var shouldClose = true
-            for (window in windows)
-                shouldClose = shouldClose and window.shouldClose()
-
-            if (shouldClose)
+            if (window.shouldClose())
                 return true
 
             Thread.onSpinWait()
@@ -149,14 +140,13 @@ class Engine : AutoCloseable, Runnable {
     }
 
     override fun close() {
-        for (window in windows)
-            window.close()
+        window.close()
 
         glfwTerminate()
         glfwSetErrorCallback(null)?.free()
     }
 }
 
-fun engine(block: Engine.() -> Unit): Engine {
-    return Engine().apply(block)
+fun engine(title: String, block: Engine.() -> Unit): Engine {
+    return Engine(title).apply(block)
 }

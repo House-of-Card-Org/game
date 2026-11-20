@@ -356,8 +356,8 @@ class Font : AutoCloseable {
     }
 
     fun draw(
-        windowWidth: Float,
-        windowHeight: Float,
+        windowWidth: Int,
+        windowHeight: Int,
         text: String,
         x: Float,
         y: Float,
@@ -385,8 +385,8 @@ class Font : AutoCloseable {
     }
 
     fun drawLine(
-        windowWidth: Float,
-        windowHeight: Float,
+        windowWidth: Int,
+        windowHeight: Int,
         text: String,
         x: Float,
         y: Float,
@@ -485,7 +485,7 @@ class Font : AutoCloseable {
             model.scale(scale, scale, 1.0f)
 
             val projection = Matrix4f()
-            projection.ortho2D(0.0f, windowWidth, windowHeight, 0.0f)
+            projection.ortho2D(0.0f, windowWidth.toFloat(), windowHeight.toFloat(), 0.0f)
 
             program.uniform("u_model", false, model)
             program.uniform("u_projection", false, projection)
@@ -493,7 +493,7 @@ class Font : AutoCloseable {
             program.uniform("u_color", color)
 
             texture.bind(0) {
-                mesh.bind {
+                mesh.bind { _, mesh ->
                     glDrawElements(
                         GL_TRIANGLES,
                         mesh.count,
