@@ -48,44 +48,88 @@ private data class UiClip(
 
 class Scene {
 
-    val entities = mutableListOf<Entity>()
+    private var id = 0
 
-    fun entity(block: Entity.() -> Unit): Entity {
-        val entity = Entity(this).apply(block)
-        entities.add(entity)
-        return entity
+    private val entities = mutableMapOf<Int, Entity>()
+    private val components = mutableMapOf<Int, MutableList<Component>>()
+
+    private val enable = mutableMapOf<Int, Boolean>()
+    private val parent = mutableMapOf<Int, Int>()
+    private val children = mutableMapOf<Int, MutableList<Int>>()
+
+    fun enable(id: Int): Boolean {
+        return enable[id] ?: false
     }
 
-    fun <T : Component> firstWith(klass: KClass<T>): Entity? {
-        for (entity in entities) {
-            return entity.firstWith(klass) ?: continue
-        }
+    fun enable(id: Int, value: Boolean) {
+        enable[id] = value
+    }
+
+    fun entity(id: Int): Entity? {
+        return entities[id]
+    }
+
+    fun parent(id: Int): Entity? {
+        val pid = parent[id] ?: return null
+        return entities[pid]
+    }
+
+    fun children(id: Int): List<Entity> {
+        return children[id]?.mapNotNull { entities[it] }.orEmpty()
+    }
+
+    fun components(id: Int): List<Component> {
+        return components[id].orEmpty()
+    }
+
+    fun entity(pid: Int = 0, block: Entity.() -> Unit): Entity {
+        val id = ++id
+        val entity = Entity(this, id)
+
+        entities[id] = entity
+
+        enable[id] = true
+        parent[id] = pid
+        children.computeIfAbsent(pid) { mutableListOf() }.add(id)
+
+        return entity.apply(block)
+    }
+
+    fun <T : Component> component(id: Int, factory: (Entity) -> T, block: T.() -> Unit): T {
+        val entity = entities[id] ?: error("undefined entity id $id")
+        val component = factory(entity).apply(block)
+        components.computeIfAbsent(id) { mutableListOf() }.add(component)
+        return component
+    }
+
+    inline fun <reified T : Component> component(id: Int): T? {
+        for (component in components(id))
+            if (component is T)
+                return component
         return null
     }
 
-    inline fun <reified T : Component> firstWith(): Entity? {
-        return firstWith(T::class)
-    }
+    fun with(vararg query: KClass<out Component>, pid: Int = 0): List<Entity> =
+        with(query.asList(), pid)
 
-    fun <T : Component> allWith(klass: KClass<T>): List<Entity> {
-        val result = mutableListOf<Entity>()
-        for (entity in entities) {
-            result.addAll(entity.allWith(klass))
-        }
-        return result
-    }
-
-    inline fun <reified T : Component> allWith(): List<Entity> {
-        return allWith(T::class)
+    fun with(query: List<KClass<out Component>>, pid: Int): List<Entity> {
+        return buildList {
+            for ((id, components) in components) {
+                if (parent[id] != pid) continue
+                if (query.all { k -> components.any { c -> k.isInstance(c) } }) {
+                    add(id)
+                }
+            }
+        }.mapNotNull { entities[it] }
     }
 
     fun layout(engine: Engine) {
         val viewport = Vector2f(engine.window.viewport)
 
-        for (entity in entities) {
-            if (!entity.enable) continue
+        val roots = with(UiRoot::class)
 
-            entity.get<UiRoot>() ?: continue
+        for (entity in roots) {
+            if (!entity.enable) continue
 
             measure(
                 engine,
@@ -109,12 +153,13 @@ class Scene {
     ) {
         val clip = UiClip.viewport(engine.window.viewport)
 
-        for (entity in entities.asReversed()) {
+        val roots = with(UiRoot::class)
+
+        for (entity in roots.asReversed()) {
             if (!entity.enable) continue
 
-            entity.get<UiRoot>() ?: continue
-
-            if (interact(
+            if (
+                interact(
                     engine,
                     clip,
                     location,
@@ -133,12 +178,13 @@ class Scene {
     ) {
         val clip = UiClip.viewport(engine.window.viewport)
 
-        for (entity in entities.asReversed()) {
+        val roots = with(UiRoot::class)
+
+        for (entity in roots.asReversed()) {
             if (!entity.enable) continue
 
-            entity.get<UiRoot>() ?: continue
-
-            if (scroll(
+            if (
+                scroll(
                     clip,
                     location,
                     delta,
@@ -155,10 +201,10 @@ class Scene {
     ) {
         val clip = UiClip.viewport(engine.window.viewport)
 
-        for (entity in entities) {
-            if (!entity.enable) continue
+        val roots = with(UiRoot::class)
 
-            entity.get<UiRoot>() ?: continue
+        for (entity in roots) {
+            if (!entity.enable) continue
 
             draw(
                 engine,
@@ -187,7 +233,7 @@ class Scene {
     ) {
         if (!entity.enable) return
 
-        val layout = entity.get<UiLayout>() ?: return
+        val layout = entity.component<UiLayout>() ?: return
 
         val innerAvailable = Vector2f(
             (available.x - layout.padding.horizontal).coerceAtLeast(0.0f),
@@ -205,14 +251,14 @@ class Scene {
 
         val content = measureContent(
             engine,
-            entity.components,
+            components(entity.id),
             UiConstraints(
                 maxWidth = available.x,
                 maxHeight = available.y,
             ),
         )
 
-        for (entity in entity.entities) {
+        for (entity in entity.children) {
             measure(
                 engine,
                 available,
@@ -221,9 +267,9 @@ class Scene {
         }
 
         val layouts =
-            entity.entities
+            entity.children
                 .filter { it.enable }
-                .mapNotNull { it.get<UiLayout>() }
+                .mapNotNull { it.component<UiLayout>() }
 
         val bounds = when (layout) {
             is UiFlexLayout -> when (layout.direction) {
@@ -401,7 +447,7 @@ class Scene {
     ) {
         if (!entity.enable) return
 
-        val layout = entity.get<UiLayout>() ?: return
+        val layout = entity.component<UiLayout>() ?: return
 
         layout.position.set(position)
         layout.size.set(size)
@@ -419,9 +465,9 @@ class Scene {
         )
 
         val layouts =
-            entity.entities
+            entity.children
                 .filter { it.enable }
-                .mapNotNull { it.get<UiLayout>() }
+                .mapNotNull { it.component<UiLayout>() }
 
         when (layout) {
             is UiFlexLayout -> when (layout.direction) {
@@ -833,11 +879,11 @@ class Scene {
     ): Boolean {
         if (!entity.enable) return false
 
-        val layout = entity.get<UiLayout>() ?: return false
+        val layout = entity.component<UiLayout>() ?: return false
 
         val clip = clip(layout, parentClip)
 
-        for (entity in entity.entities.asReversed()) {
+        for (entity in entity.children.asReversed()) {
             if (interact(
                     engine,
                     clip,
@@ -849,7 +895,7 @@ class Scene {
             ) return true
         }
 
-        val component = entity.get<UiButton>() ?: return false
+        val component = entity.component<UiButton>() ?: return false
 
         val pre = component.pressed
 
@@ -871,11 +917,11 @@ class Scene {
     ): Boolean {
         if (!entity.enable) return false
 
-        val layout = entity.get<UiLayout>() ?: return false
+        val layout = entity.component<UiLayout>() ?: return false
 
         val clip = clip(layout, parentClip)
 
-        for (entity in entity.entities) {
+        for (entity in entity.children) {
             if (scroll(
                     clip,
                     location,
@@ -906,11 +952,11 @@ class Scene {
     ) {
         if (!entity.enable) return
 
-        val layout = entity.get<UiLayout>() ?: return
+        val layout = entity.component<UiLayout>() ?: return
 
         applyScissor(engine, parentClip)
 
-        when (val component = entity.get<UiPanel>()) {
+        when (val component = entity.component<UiPanel>()) {
             null -> Unit
             else -> when (val background = component.background) {
                 null -> Unit
@@ -925,7 +971,7 @@ class Scene {
             }
         }
 
-        when (val component = entity.get<UiText>()) {
+        when (val component = entity.component<UiText>()) {
             null -> Unit
             else -> {
                 val text = component.text
@@ -951,7 +997,7 @@ class Scene {
 
         val clip = clip(layout, parentClip)
 
-        for (entity in entity.entities) {
+        for (entity in entity.children) {
             draw(
                 engine,
                 program,
