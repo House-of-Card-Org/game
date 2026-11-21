@@ -24,6 +24,7 @@ fun Entity.hero(text: String, font: Font) {
         this.padding = UiInset(20.0f)
         this.width = UiDimension.Fill
         this.height = UiDimension.Fill
+        this.minWidth = UiDimension.Fixed(400.0f)
         this.minHeight = UiDimension.Fixed(400.0f)
         this.justify = UiAlign.Center
         this.align = UiAlign.Center
@@ -149,6 +150,7 @@ fun main() {
                     this.direction = UiDirection.Horizontal
                     this.width = UiDimension.Fill
                     this.justify = UiAlign.SpaceBetween
+                    this.align = UiAlign.Center
                 }
 
                 entity {
@@ -177,13 +179,13 @@ fun main() {
 
                 entity {
                     component(::UiGridLayout) {
-                        this.columns = 3
+                        this.columns = UiGridColumns.Adaptive(400.0f)
                         this.gap.set(20.0f)
                         this.width = UiDimension.Fill
                         this.height = UiDimension.Fill
                     }
 
-                    for (i in 0 until 24) {
+                    for (i in 0 until 72) {
                         entity {
                             hero("Hero ${i + 1}", gothic3Font)
                         }
@@ -212,6 +214,7 @@ fun main() {
                     this.direction = UiDirection.Horizontal
                     this.width = UiDimension.Fill
                     this.justify = UiAlign.SpaceBetween
+                    this.align = UiAlign.Center
                 }
 
                 entity {
@@ -381,7 +384,7 @@ fun main() {
         }
 
         onFrame {
-            glViewport(0, 0, window.width, window.height)
+            glViewport(0, 0, window.viewport.x, window.viewport.y)
 
             angleX += delta.toDouble(DurationUnit.SECONDS) * 0.23f
             angleY += delta.toDouble(DurationUnit.SECONDS) * 0.57f
@@ -415,7 +418,7 @@ fun main() {
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
             programShaded.bind {
-                val a = window.width.toFloat() / window.height.toFloat()
+                val a = window.viewport.x.toFloat() / window.viewport.y.toFloat()
 
                 val projection = Matrix4f()
                 projection.perspective(toRadians(90.0f), a, 0.01f, 100.0f)

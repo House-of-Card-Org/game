@@ -17,7 +17,7 @@ class UiGridLayout(
 
     override var padding: UiInset = UiInset()
 
-    var columns: Int = 1
+    lateinit var columns: UiGridColumns
     val gap: Vector2f = Vector2f()
 
     var align: UiAlign = UiAlign.Start

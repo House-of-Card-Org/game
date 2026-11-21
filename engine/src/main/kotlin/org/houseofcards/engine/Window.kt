@@ -7,6 +7,7 @@ import org.lwjgl.glfw.Callbacks.glfwFreeCallbacks
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.opengl.GL
 import org.lwjgl.system.MemoryUtil.NULL
+import kotlin.math.floor
 
 class Window : AutoCloseable {
 
@@ -26,22 +27,17 @@ class Window : AutoCloseable {
 
     private val cursors = mutableMapOf<Int, Long>()
 
-    var width: Int
-        private set
-    var height: Int
-        private set
+    val viewport = Vector2i()
+    val scale = Vector2f()
+    val invScale = Vector2f()
 
-    val viewport
-        get() = Vector2i(
-            width,
-            height,
-        )
+    val cursorPosition = Vector2f()
 
     val projection
         get() = Matrix4f().setOrtho2D(
             0.0f,
-            width.toFloat(),
-            height.toFloat(),
+            viewport.x.toFloat(),
+            viewport.y.toFloat(),
             0.0f,
         )
 
@@ -171,9 +167,6 @@ class Window : AutoCloseable {
     }
 
     constructor(width: Int, height: Int, title: String) {
-        this.width = width
-        this.height = height
-
         glfwDefaultWindowHints()
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE)
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE)
@@ -183,7 +176,7 @@ class Window : AutoCloseable {
         glfwWindowHint(GLFW_CLIENT_API, GLFW_OPENGL_API)
         glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE)
         glfwWindowHint(GLFW_SAMPLES, 4)
-        glfwWindowHint(GLFW_SCALE_FRAMEBUFFER, GLFW_FALSE)
+        glfwWindowHint(GLFW_SCALE_FRAMEBUFFER, GLFW_TRUE)
 
         window = glfwCreateWindow(width, height, title, NULL, NULL)
         require(window != NULL)
@@ -191,50 +184,78 @@ class Window : AutoCloseable {
         glfwSetInputMode(window, GLFW_STICKY_KEYS, GLFW_TRUE)
         glfwSetInputMode(window, GLFW_LOCK_KEY_MODS, GLFW_TRUE)
 
-        glfwSetWindowSizeCallback(window) { _, width, height ->
-            this.width = width
-            this.height = height
+        val scaleX = FloatArray(1)
+        val scaleY = FloatArray(1)
+        glfwGetWindowContentScale(window, scaleX, scaleY)
+
+        viewport.set(
+            floor(width * scaleX[0]).toInt(),
+            floor(height * scaleY[0]).toInt(),
+        )
+        scale.set(
+            scaleX[0],
+            scaleY[0],
+        )
+        invScale.set(
+            1.0f / scaleX[0],
+            1.0f / scaleY[0],
+        )
+
+        glfwSetFramebufferSizeCallback(window) { _, width, height ->
+            viewport.set(width, height)
+        }
+        glfwSetWindowContentScaleCallback(window) { _, scaleX, scaleY ->
+            scale.set(scaleX, scaleY)
+            invScale.set(1.0f / scaleX, 1.0f / scaleY)
         }
 
         glfwSetCursorPosCallback(window) { _, x, y ->
-            val location = Vector2f(x.toFloat(), y.toFloat())
+            cursorPosition.set(
+                x.toFloat() * scale.x,
+                y.toFloat() * scale.y,
+            )
+
             val delta = Vector2f()
 
             for (block in pointerHandlers) {
-                block(location, delta, -1, -1)
+                block(
+                    cursorPosition,
+                    delta,
+                    -1,
+                    -1,
+                )
             }
         }
 
-        glfwSetMouseButtonCallback(window) { window, button, action, _ ->
-            val posX = DoubleArray(1)
-            val posY = DoubleArray(1)
-            glfwGetCursorPos(window, posX, posY)
-
-            val location = Vector2f(
-                posX[0].toFloat(),
-                posY[0].toFloat(),
-            )
+        glfwSetMouseButtonCallback(window) { _, button, action, _ ->
             val delta = Vector2f()
 
             for (block in pointerHandlers) {
-                block(location, delta, button, action)
+                block(
+                    cursorPosition,
+                    delta,
+                    button,
+                    action,
+                )
             }
         }
 
-        glfwSetScrollCallback(window) { window, x, y ->
-            val posX = DoubleArray(1)
-            val posY = DoubleArray(1)
-            glfwGetCursorPos(window, posX, posY)
-
-            val location = Vector2f(
-                posX[0].toFloat(),
-                posY[0].toFloat(),
+        glfwSetScrollCallback(window) { _, x, y ->
+            val delta = Vector2f(
+                x.toFloat(),
+                y.toFloat(),
             )
 
-            val delta = Vector2f(x.toFloat(), y.toFloat())
+            if (isKeyDown(GLFW_KEY_LEFT_SHIFT) || isKeyDown(GLFW_KEY_RIGHT_SHIFT))
+                delta.set(delta.y, delta.x)
 
             for (block in pointerHandlers) {
-                block(location, delta, -1, -1)
+                block(
+                    cursorPosition,
+                    delta,
+                    -1,
+                    -1,
+                )
             }
         }
 

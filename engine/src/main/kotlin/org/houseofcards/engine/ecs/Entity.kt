@@ -18,8 +18,4 @@ class Entity(
     fun <T : Component> component(factory: (EntityId) -> T, block: T.() -> Unit = {}): T {
         return scene.component(id, factory, block)
     }
-
-    inline fun <reified T : Component> component(): T? {
-        return scene.component(id)
-    }
 }

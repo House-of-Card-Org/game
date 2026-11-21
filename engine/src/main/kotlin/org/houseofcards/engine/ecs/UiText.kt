@@ -27,7 +27,12 @@ class UiText(override val entity: EntityId) : UiDrawable {
             )
 
             else -> {
-                val size = font.measure(text(engine), scale, constraints.maxWidth)
+                val size = font.measure(
+                    text(engine),
+                    scale,
+                    constraints.maxWidth,
+                    true,
+                )
 
                 UiMeasureResult(
                     size.x.coerceIn(constraints.minWidth, constraints.maxWidth),
@@ -59,6 +64,7 @@ class UiText(override val entity: EntityId) : UiDrawable {
             scale,
             size.x - padding.horizontal,
             color,
+            true,
         )
     }
 }

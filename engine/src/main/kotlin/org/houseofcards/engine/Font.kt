@@ -69,7 +69,7 @@ class Font : AutoCloseable {
     private var lineScale = 1.2f
 
     private val chars = mutableMapOf<Int, CharData>()
-    private val cache = mutableMapOf<String, Mesh>()
+    private val cache = mutableMapOf<Pair<String, Boolean>, Mesh>()
 
     private val charVertexLayout = layout(
         CharVertex.SIZE_BYTES,
@@ -162,7 +162,13 @@ class Font : AutoCloseable {
         for ((slot, entry) in mapping.entries.withIndex()) {
             val (cp, idx) = entry
 
-            require(FT_Load_Glyph(face, idx, FT_LOAD_DEFAULT or FT_LOAD_RENDER) == 0)
+            require(
+                FT_Load_Glyph(
+                    face,
+                    idx,
+                    FT_LOAD_DEFAULT or FT_LOAD_RENDER or FT_LOAD_NO_HINTING or FT_LOAD_NO_AUTOHINT,
+                ) == 0
+            )
 
             val glyph = face.glyph()
             requireNotNull(glyph)
@@ -262,25 +268,46 @@ class Font : AutoCloseable {
         text: String,
         scale: Float,
         wrap: Float = Float.POSITIVE_INFINITY,
+        fitToVisualBounds: Boolean = false,
     ): Vector2f {
-        val lines = measureLines(text, wrap / scale)
+        val lines = measureLines(
+            text,
+            wrap / scale,
+            fitToVisualBounds,
+        )
 
         val size = Vector2f()
-        for ((_, line) in lines) {
+
+        for ((index, line) in lines.withIndex()) {
+            val (_, line) = line
+
             size.x = maxOf(size.x, line.x)
-            size.y += line.y * lineScale
+            size.y += when {
+                fitToVisualBounds && index == lines.lastIndex -> line.y
+                else -> line.y * lineScale
+            }
         }
 
         return size.mul(scale)
     }
 
-    fun measureLine(
+    private fun measureLine(
         text: String,
+        fitToVisualBounds: Boolean = false,
     ): Vector2f {
         if (text.isEmpty()) return Vector2f()
 
-        var lineWidth = 0.0f
-        var lineHeight = 0.0f
+        if (fitToVisualBounds) {
+            val bounds = measureLineBounds(text)
+            return Vector2f(bounds.width, bounds.height)
+        }
+
+        var offsetX = 0.0f
+
+        var minX = Float.POSITIVE_INFINITY
+        var minY = Float.POSITIVE_INFINITY
+        var maxX = Float.NEGATIVE_INFINITY
+        var maxY = Float.NEGATIVE_INFINITY
 
         for (cp in text.codePoints()) {
             val str = String(intArrayOf(cp), 0, 1)
@@ -288,34 +315,46 @@ class Font : AutoCloseable {
             val data = chars[cp]
                 ?: error("missing char data for '$str'")
 
-            lineWidth += data.advance.x
-            lineHeight = maxOf(lineHeight, data.size.y, data.bearing.y)
+            val left = offsetX + data.bearing.x
+            val right = left + data.size.x
+            val top = -data.bearing.y
+            val bottom = top + data.size.y
+
+            if (data.size.x > 0.0f && data.size.y > 0.0f) {
+                minX = minOf(minX, left)
+                minY = minOf(minY, top)
+                maxX = maxOf(maxX, right)
+                maxY = maxOf(maxY, bottom)
+            }
+
+            offsetX += data.advance.x
         }
 
-        return Vector2f(lineWidth, lineHeight)
+        if (minX == Float.POSITIVE_INFINITY)
+            return Vector2f(offsetX, 0.0f)
+
+        return Vector2f(
+            maxOf(offsetX, maxX) - minOf(0.0f, minX),
+            maxY - minOf(0.0f, minY),
+        )
     }
 
-    fun measureLines(
+    private fun measureLines(
         text: String,
         wrap: Float = Float.POSITIVE_INFINITY,
+        fitToVisualBounds: Boolean = false,
     ): MutableList<Pair<String, Vector2f>> {
         val lines = mutableListOf<Pair<String, Vector2f>>()
 
         var lineText = ""
         var lineWidth = 0.0f
-        var lineHeight = 0.0f
 
         for (cp in text.codePoints()) {
             if (cp == '\n'.code) {
-                lines += lineText to Vector2f(
-                    lineWidth,
-                    lineHeight,
-                )
+                lines += lineText to measureLine(lineText, fitToVisualBounds)
 
                 lineText = ""
                 lineWidth = 0.0f
-                lineHeight = 0.0f
-
                 continue
             }
 
@@ -324,32 +363,65 @@ class Font : AutoCloseable {
             val data = chars[cp]
                 ?: error("missing char data for '$str'")
 
-            val next = lineWidth + data.advance.x
-
-            if (next > wrap) {
-                lines += lineText to Vector2f(
-                    lineWidth,
-                    lineHeight,
-                )
+            if (lineWidth + data.advance.x > wrap && lineText.isNotEmpty()) {
+                lines += lineText to measureLine(lineText, fitToVisualBounds)
 
                 lineText = str
                 lineWidth = data.advance.x
-                lineHeight = maxOf(data.size.y, data.bearing.y)
             } else {
                 lineText += str
-                lineWidth = next
-                lineHeight = maxOf(lineHeight, data.size.y, data.bearing.y)
+                lineWidth += data.advance.x
             }
         }
 
-        if (lineWidth != 0.0f) {
-            lines += lineText to Vector2f(
-                lineWidth,
-                lineHeight,
-            )
+        if (lineText.isNotEmpty()) {
+            lines += lineText to measureLine(lineText, fitToVisualBounds)
         }
 
         return lines
+    }
+
+    private fun measureLineBounds(text: String): Rect {
+        var offsetX = 0.0f
+
+        var minX = Float.POSITIVE_INFINITY
+        var minY = Float.POSITIVE_INFINITY
+        var maxX = Float.NEGATIVE_INFINITY
+        var maxY = Float.NEGATIVE_INFINITY
+
+        for (cp in text.codePoints()) {
+            val data = chars[cp]
+                ?: error("missing char data")
+
+            val left = offsetX + data.bearing.x
+            val right = left + data.size.x
+            val top = -data.bearing.y
+            val bottom = top + data.size.y
+
+            if (data.size.x > 0.0f && data.size.y > 0.0f) {
+                minX = minOf(minX, left)
+                minY = minOf(minY, top)
+                maxX = maxOf(maxX, right)
+                maxY = maxOf(maxY, bottom)
+            }
+
+            offsetX += data.advance.x
+        }
+
+        if (minX == Float.POSITIVE_INFINITY)
+            return Rect(
+                0.0f,
+                0.0f,
+                offsetX,
+                0.0f,
+            )
+
+        return Rect(
+            minOf(minX, 0.0f),
+            minOf(minY, 0.0f),
+            maxOf(maxX, offsetX),
+            maxY,
+        )
     }
 
     fun draw(
@@ -359,8 +431,13 @@ class Font : AutoCloseable {
         scale: Float,
         wrap: Float = Float.POSITIVE_INFINITY,
         color: Vector4f = Vector4f(1.0f),
+        fitToVisualBounds: Boolean = false,
     ) {
-        val lines = measureLines(text, wrap / scale)
+        val lines = measureLines(
+            text,
+            wrap / scale,
+            fitToVisualBounds,
+        )
 
         var offsetY = 0.0f
 
@@ -374,6 +451,7 @@ class Font : AutoCloseable {
                 ),
                 scale,
                 color,
+                fitToVisualBounds,
             )
 
             offsetY += line.y * lineScale * scale
@@ -386,11 +464,17 @@ class Font : AutoCloseable {
         position: Vector2f,
         scale: Float,
         color: Vector4f = Vector4f(1.0f),
+        fitToVisualBounds: Boolean = false,
     ) {
-        var mesh = cache[text]
+        val key = text to fitToVisualBounds
+        var mesh = cache[key]
 
         if (mesh == null) {
-            val line = measureLine(text)
+            val line = measureLine(text, fitToVisualBounds)
+            val bounds = when {
+                fitToVisualBounds -> measureLineBounds(text)
+                else -> null
+            }
 
             val vertices = Array(text.length * 4) { CharVertex(Vector2f(), Vector2f()) }
             val elements = IntArray(text.length * 6)
@@ -404,10 +488,13 @@ class Font : AutoCloseable {
                 val data = chars[cp]
                     ?: error("missing char data for '$str'")
 
-                val l = offsetX + data.bearing.x
+                val l = offsetX + data.bearing.x - (bounds?.left ?: 0.0f)
                 val r = l + data.size.x
 
-                val t = line.y * lineScale - data.bearing.y
+                val t = when {
+                    bounds != null -> -data.bearing.y - bounds.top
+                    else -> line.y * lineScale - data.bearing.y
+                }
                 val b = t + data.size.y
 
                 val base = i * 4
@@ -470,7 +557,7 @@ class Font : AutoCloseable {
                 count = elements.size
             }
 
-            cache[text] = mesh
+            cache[key] = mesh
         }
 
         engine.program.font.bind { program ->
