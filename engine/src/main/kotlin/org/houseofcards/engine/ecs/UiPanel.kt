@@ -1,0 +1,63 @@
+package org.houseofcards.engine.ecs
+
+import org.houseofcards.engine.Engine
+import org.joml.Matrix4f
+import org.joml.Vector2f
+import org.joml.Vector4f
+import org.lwjgl.opengl.GL11.*
+import org.lwjgl.system.MemoryUtil.NULL
+
+class UiPanel(override val entity: EntityId) : UiDrawable {
+
+    var background: UiValue<Vector4f>? = null
+
+    override fun measure(
+        engine: Engine,
+        constraints: UiConstraints,
+    ): UiMeasureResult {
+        return UiMeasureResult(constraints.minWidth, constraints.minHeight)
+    }
+
+    override fun draw(
+        engine: Engine,
+        position: Vector2f,
+        size: Vector2f,
+        padding: UiInset,
+    ) {
+        val color = when (val background = background) {
+            null -> return
+            else -> background(engine)
+        }
+
+        engine.program.flat.bind { program ->
+            program.uniform(
+                "u_model",
+                false,
+                Matrix4f()
+                    .translate(
+                        position.x,
+                        position.y,
+                        0.0f,
+                    )
+                    .scale(size.x, size.y, 1.0f),
+            )
+            program.uniform(
+                "u_projection",
+                false,
+                engine.window.projection,
+            )
+
+            program.uniform("u_bound", 0)
+            program.uniform("u_color", color)
+
+            engine.mesh.plane.bind { _, mesh ->
+                glDrawElements(
+                    GL_TRIANGLES,
+                    mesh.count,
+                    GL_UNSIGNED_INT,
+                    NULL,
+                )
+            }
+        }
+    }
+}

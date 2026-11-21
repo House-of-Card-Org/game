@@ -3,14 +3,11 @@ package org.houseofcards.engine.ecs
 import org.joml.*
 
 class Transform(
-    override val entity: Entity,
+    override val entity: EntityId,
     val translation: Vector3f = Vector3f(),
     val rotation: Quaternionf = Quaternionf(),
     val scale: Vector3f = Vector3f(),
 ) : Component {
-
-    override val scene: Scene
-        get() = entity.scene
 
     val matrix
         get() = Matrix4f()

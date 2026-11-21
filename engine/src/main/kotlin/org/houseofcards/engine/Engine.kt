@@ -1,11 +1,24 @@
 package org.houseofcards.engine
 
+import org.houseofcards.engine.gl.GlProgram
+import org.joml.Matrix4f
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.glfw.GLFWErrorCallback
 import kotlin.math.ceil
 import kotlin.time.*
 
 class Engine(title: String) : AutoCloseable, Runnable {
+
+    class ProgramRegistry {
+        lateinit var shaded: GlProgram
+        lateinit var font: GlProgram
+        lateinit var flat: GlProgram
+    }
+
+    class MeshRegistry {
+        lateinit var cube: Mesh
+        lateinit var plane: Mesh
+    }
 
     private class Layer(
         var active: Boolean,
@@ -40,10 +53,13 @@ class Engine(title: String) : AutoCloseable, Runnable {
         else
             1L
 
+    val program = ProgramRegistry()
+    val mesh = MeshRegistry()
+
     init {
         GLFWErrorCallback.createPrint(System.err).set()
 
-        require(glfwInit())
+        require(glfwInit()) { "failed to initialize glfw" }
 
         println(glfwGetPlatform())
         println(glfwGetVersionString())
@@ -104,6 +120,10 @@ class Engine(title: String) : AutoCloseable, Runnable {
     }
 
     private fun frame(): Boolean {
+        glfwPollEvents()
+        if (window.shouldClose())
+            return true
+
         val now = Clock.System.now()
         when (val t = frame) {
             null -> Unit
@@ -129,7 +149,6 @@ class Engine(title: String) : AutoCloseable, Runnable {
                 break
 
             glfwPollEvents()
-
             if (window.shouldClose())
                 return true
 

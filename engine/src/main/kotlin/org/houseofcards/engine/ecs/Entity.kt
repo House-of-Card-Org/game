@@ -1,24 +1,21 @@
 package org.houseofcards.engine.ecs
 
+@JvmInline
+value class EntityId(val value: Int)
+
 class Entity(
     val scene: Scene,
-    val id: Int,
+    val id: EntityId,
 ) {
     var enable: Boolean
         get() = scene.enable(id)
         set(value) = scene.enable(id, value)
 
-    val children get() = scene.children(id)
-    val parent get() = scene.parent(id)
-
-    val transform: Transform?
-        get() = component()
-
     fun entity(block: Entity.() -> Unit): Entity {
         return scene.entity(id, block)
     }
 
-    fun <T : Component> component(factory: (Entity) -> T, block: T.() -> Unit = {}): T {
+    fun <T : Component> component(factory: (EntityId) -> T, block: T.() -> Unit = {}): T {
         return scene.component(id, factory, block)
     }
 

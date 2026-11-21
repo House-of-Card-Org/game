@@ -10,6 +10,7 @@ import org.houseofcards.engine.gl.program
 import org.joml.Math.toRadians
 import org.joml.Matrix4f
 import org.joml.Vector4f
+import org.lwjgl.glfw.GLFW
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.opengl.GL45.*
 import org.lwjgl.opengl.GLUtil
@@ -250,7 +251,7 @@ fun main() {
     }
 
     val engine = engine("House of Cards") {
-        lateinit var programPrimary: GlProgram
+        lateinit var programShaded: GlProgram
         lateinit var programFont: GlProgram
         lateinit var programFlat: GlProgram
 
@@ -274,8 +275,14 @@ fun main() {
             window.show()
 
             window.onPointer { location, delta, button, action ->
-                sceneMenu.scroll(this, location, delta)
-                sceneMenu.interact(this, location, button, action)
+                val scrolling = sceneMenu.scroll(this, location, delta)
+                val interacting = sceneMenu.interact(this, location, button, action)
+
+                when {
+                    interacting -> window.setCursor(GLFW.GLFW_POINTING_HAND_CURSOR)
+                    scrolling -> window.setCursor(GLFW.GLFW_RESIZE_ALL_CURSOR)
+                    else -> window.setCursor(GLFW.GLFW_ARROW_CURSOR)
+                }
             }
 
             val objectCube = resource("object.cube")
@@ -285,7 +292,7 @@ fun main() {
                 .load()
                 .use { ObjectFile.load(it) }
 
-            programPrimary = program {
+            programShaded = program {
                 attach(GlShader.Type.Vertex) {
                     val string = resource("shader.primary.vertex")
                         .load()
@@ -359,11 +366,18 @@ fun main() {
 
             resource("font.gothic3")
                 .load()
-                .use { gothic3Font.load(programFont, it, 64, 0.5f) }
+                .use { gothic3Font.load(it, 64, 0.5f) }
 
             resource("font.montserrat")
                 .load()
-                .use { montserratFont.load(programFont, it, 64, 0.5f) }
+                .use { montserratFont.load(it, 64, 0.5f) }
+
+            program.shaded = programShaded
+            program.font = programFont
+            program.flat = programFlat
+
+            mesh.cube = meshCube
+            mesh.plane = meshPlane
         }
 
         onFrame {
@@ -374,7 +388,7 @@ fun main() {
         }
 
         onStop {
-            programPrimary.close()
+            programShaded.close()
             programFont.close()
             programFlat.close()
 
@@ -400,7 +414,7 @@ fun main() {
             glBlendEquation(GL_FUNC_ADD)
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
-            programPrimary.bind {
+            programShaded.bind {
                 val a = window.width.toFloat() / window.height.toFloat()
 
                 val projection = Matrix4f()
@@ -412,11 +426,11 @@ fun main() {
                 model.rotate(angleX.toFloat(), 1f, 0f, 0f)
                 model.translate(-0.5f, -0.5f, -0.5f)
 
-                programPrimary.uniform("u_projection", false, projection)
-                programPrimary.uniform("u_model", false, model)
+                programShaded.uniform("u_projection", false, projection)
+                programShaded.uniform("u_model", false, model)
 
-                programPrimary.uniform("u_bound", 0)
-                programPrimary.uniform("u_color", Vector4f(1.0f))
+                programShaded.uniform("u_bound", 0)
+                programShaded.uniform("u_color", Vector4f(1.0f))
 
                 meshCube.bind { _, mesh ->
                     glDrawElements(

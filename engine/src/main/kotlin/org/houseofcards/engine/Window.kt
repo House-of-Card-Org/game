@@ -1,5 +1,6 @@
 package org.houseofcards.engine
 
+import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.joml.Vector2i
 import org.lwjgl.glfw.Callbacks.glfwFreeCallbacks
@@ -23,12 +24,26 @@ class Window : AutoCloseable {
 
     private val pointerHandlers = mutableListOf<PointerHandler>()
 
+    private val cursors = mutableMapOf<Int, Long>()
+
     var width: Int
         private set
     var height: Int
         private set
 
-    val viewport get() = Vector2i(width, height)
+    val viewport
+        get() = Vector2i(
+            width,
+            height,
+        )
+
+    val projection
+        get() = Matrix4f().setOrtho2D(
+            0.0f,
+            width.toFloat(),
+            height.toFloat(),
+            0.0f,
+        )
 
     companion object {
         private val valid = setOf(
@@ -410,7 +425,16 @@ class Window : AutoCloseable {
         pointerHandlers.add(block)
     }
 
+    fun setCursor(shape: Int) {
+        val cursor = cursors.getOrPut(shape) { glfwCreateStandardCursor(shape) }
+        glfwSetCursor(window, cursor)
+    }
+
     override fun close() {
+        for ((_, cursor) in cursors)
+            glfwDestroyCursor(cursor)
+        cursors.clear()
+
         glfwFreeCallbacks(window)
         glfwDestroyWindow(window)
     }

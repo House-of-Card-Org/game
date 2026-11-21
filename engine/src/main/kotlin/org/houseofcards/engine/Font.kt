@@ -1,6 +1,9 @@
 package org.houseofcards.engine
 
-import org.houseofcards.engine.gl.*
+import org.houseofcards.engine.gl.GlBuffer
+import org.houseofcards.engine.gl.GlTexture
+import org.houseofcards.engine.gl.GlVertexArray
+import org.houseofcards.engine.gl.texture
 import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.joml.Vector4f
@@ -58,7 +61,6 @@ class Font : AutoCloseable {
         return this
     }
 
-    private lateinit var program: GlProgram
     private lateinit var texture: GlTexture
 
     private var atlasWidth: Int = 0
@@ -88,14 +90,11 @@ class Font : AutoCloseable {
     )
 
     fun load(
-        program: GlProgram,
         data: ByteBuffer,
         fontSize: Int,
         scale: Float = 1.0f,
         faceIndex: Long = 0L,
     ) {
-        this.program = program
-
         val library = MemoryStack.stackPush().use { frame ->
             val libraryReference = frame.mallocPointer(1)
             FT_Init_FreeType(libraryReference)
@@ -224,7 +223,6 @@ class Font : AutoCloseable {
     }
 
     fun load(
-        program: GlProgram,
         stream: InputStream,
         fontSize: Int,
         scale: Float = 1.0f,
@@ -253,7 +251,6 @@ class Font : AutoCloseable {
             .flip()
 
         return load(
-            program,
             data,
             fontSize,
             scale,
@@ -356,11 +353,9 @@ class Font : AutoCloseable {
     }
 
     fun draw(
-        windowWidth: Int,
-        windowHeight: Int,
+        engine: Engine,
         text: String,
-        x: Float,
-        y: Float,
+        position: Vector2f,
         scale: Float,
         wrap: Float = Float.POSITIVE_INFINITY,
         color: Vector4f = Vector4f(1.0f),
@@ -371,11 +366,12 @@ class Font : AutoCloseable {
 
         for ((text, line) in lines) {
             drawLine(
-                windowWidth,
-                windowHeight,
+                engine,
                 text,
-                x,
-                y + offsetY,
+                Vector2f(
+                    position.x,
+                    position.y + offsetY,
+                ),
                 scale,
                 color,
             )
@@ -385,11 +381,9 @@ class Font : AutoCloseable {
     }
 
     fun drawLine(
-        windowWidth: Int,
-        windowHeight: Int,
+        engine: Engine,
         text: String,
-        x: Float,
-        y: Float,
+        position: Vector2f,
         scale: Float,
         color: Vector4f = Vector4f(1.0f),
     ) {
@@ -479,16 +473,19 @@ class Font : AutoCloseable {
             cache[text] = mesh
         }
 
-        program.bind { program ->
-            val model = Matrix4f()
-            model.translate(x, y, 0.0f)
-            model.scale(scale, scale, 1.0f)
-
-            val projection = Matrix4f()
-            projection.ortho2D(0.0f, windowWidth.toFloat(), windowHeight.toFloat(), 0.0f)
-
-            program.uniform("u_model", false, model)
-            program.uniform("u_projection", false, projection)
+        engine.program.font.bind { program ->
+            program.uniform(
+                "u_model",
+                false,
+                Matrix4f()
+                    .translate(position.x, position.y, 0.0f)
+                    .scale(scale, scale, 1.0f),
+            )
+            program.uniform(
+                "u_projection",
+                false,
+                engine.window.projection,
+            )
 
             program.uniform("u_color", color)
 
