@@ -1,5 +1,6 @@
 package org.houseofcards.engine
 
+import org.joml.Math.toRadians
 import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.joml.Vector2i
@@ -33,13 +34,8 @@ class Window : AutoCloseable {
 
     val cursorPosition = Vector2f()
 
-    val projection
-        get() = Matrix4f().setOrtho2D(
-            0.0f,
-            viewport.x.toFloat(),
-            viewport.y.toFloat(),
-            0.0f,
-        )
+    val viewportProjection = Matrix4f()
+    val perspectiveProjection = Matrix4f()
 
     companion object {
         private val valid = setOf(
@@ -166,6 +162,28 @@ class Window : AutoCloseable {
         )
     }
 
+    private fun setSize(width: Int, height: Int) {
+        viewport.set(width, height)
+
+        viewportProjection.setOrtho2D(
+            0.0f,
+            width.toFloat(),
+            height.toFloat(),
+            0.0f,
+        )
+        perspectiveProjection.setPerspective(
+            toRadians(90.0f),
+            width.toFloat() / height.toFloat(),
+            0.01f,
+            100.0f,
+        )
+    }
+
+    private fun setScale(x: Float, y: Float) {
+        scale.set(x, y)
+        invScale.set(1.0f / x, 1.0f / y)
+    }
+
     constructor(width: Int, height: Int, title: String) {
         glfwDefaultWindowHints()
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE)
@@ -188,38 +206,30 @@ class Window : AutoCloseable {
         val scaleY = FloatArray(1)
         glfwGetWindowContentScale(window, scaleX, scaleY)
 
-        viewport.set(
+        setSize(
             floor(width * scaleX[0]).toInt(),
             floor(height * scaleY[0]).toInt(),
         )
-        scale.set(
+        setScale(
             scaleX[0],
             scaleY[0],
         )
-        invScale.set(
-            1.0f / scaleX[0],
-            1.0f / scaleY[0],
-        )
 
-        glfwSetFramebufferSizeCallback(window) { _, width, height ->
-            viewport.set(width, height)
-        }
-        glfwSetWindowContentScaleCallback(window) { _, scaleX, scaleY ->
-            scale.set(scaleX, scaleY)
-            invScale.set(1.0f / scaleX, 1.0f / scaleY)
-        }
+        glfwSetFramebufferSizeCallback(window) { _, width, height -> setSize(width, height) }
+        glfwSetWindowContentScaleCallback(window) { _, x, y -> setScale(x, y) }
 
         glfwSetCursorPosCallback(window) { _, x, y ->
-            cursorPosition.set(
-                x.toFloat() * scale.x,
-                y.toFloat() * scale.y,
-            )
+            cursorPosition.set(x.toFloat(), y.toFloat())
 
+            val location = Vector2f(
+                cursorPosition.x * scale.x,
+                cursorPosition.y * scale.y,
+            )
             val delta = Vector2f()
 
             for (block in pointerHandlers) {
                 block(
-                    cursorPosition,
+                    location,
                     delta,
                     -1,
                     -1,
@@ -228,11 +238,15 @@ class Window : AutoCloseable {
         }
 
         glfwSetMouseButtonCallback(window) { _, button, action, _ ->
+            val location = Vector2f(
+                cursorPosition.x * scale.x,
+                cursorPosition.y * scale.y,
+            )
             val delta = Vector2f()
 
             for (block in pointerHandlers) {
                 block(
-                    cursorPosition,
+                    location,
                     delta,
                     button,
                     action,
@@ -241,6 +255,10 @@ class Window : AutoCloseable {
         }
 
         glfwSetScrollCallback(window) { _, x, y ->
+            val location = Vector2f(
+                cursorPosition.x * scale.x,
+                cursorPosition.y * scale.y,
+            )
             val delta = Vector2f(
                 x.toFloat(),
                 y.toFloat(),
@@ -251,7 +269,7 @@ class Window : AutoCloseable {
 
             for (block in pointerHandlers) {
                 block(
-                    cursorPosition,
+                    location,
                     delta,
                     -1,
                     -1,

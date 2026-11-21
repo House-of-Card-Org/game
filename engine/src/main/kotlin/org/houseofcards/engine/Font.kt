@@ -571,7 +571,7 @@ class Font : AutoCloseable {
             program.uniform(
                 "u_projection",
                 false,
-                engine.window.projection,
+                engine.window.viewportProjection,
             )
 
             program.uniform("u_color", color)

@@ -7,7 +7,6 @@ import org.houseofcards.engine.ecs.*
 import org.houseofcards.engine.gl.GlProgram
 import org.houseofcards.engine.gl.GlShader
 import org.houseofcards.engine.gl.program
-import org.joml.Math.toRadians
 import org.joml.Matrix4f
 import org.joml.Vector4f
 import org.lwjgl.glfw.GLFW
@@ -418,19 +417,20 @@ fun main() {
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
             programShaded.bind {
-                val a = window.viewport.x.toFloat() / window.viewport.y.toFloat()
-
-                val projection = Matrix4f()
-                projection.perspective(toRadians(90.0f), a, 0.01f, 100.0f)
-
-                val model = Matrix4f()
-                model.translate(0.0f, 0.0f, -2.0f)
-                model.rotate(angleY.toFloat(), 0f, 1f, 0f)
-                model.rotate(angleX.toFloat(), 1f, 0f, 0f)
-                model.translate(-0.5f, -0.5f, -0.5f)
-
-                programShaded.uniform("u_projection", false, projection)
-                programShaded.uniform("u_model", false, model)
+                programShaded.uniform(
+                    "u_model",
+                    false,
+                    Matrix4f()
+                        .translate(0.0f, 0.0f, -2.0f)
+                        .rotate(angleY.toFloat(), 0f, 1f, 0f)
+                        .rotate(angleX.toFloat(), 1f, 0f, 0f)
+                        .translate(-0.5f, -0.5f, -0.5f),
+                )
+                programShaded.uniform(
+                    "u_projection",
+                    false,
+                    window.perspectiveProjection,
+                )
 
                 programShaded.uniform("u_bound", 0)
                 programShaded.uniform("u_color", Vector4f(1.0f))

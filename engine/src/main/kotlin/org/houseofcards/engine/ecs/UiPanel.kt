@@ -44,7 +44,7 @@ class UiPanel(override val entity: EntityId) : UiDrawable {
             program.uniform(
                 "u_projection",
                 false,
-                engine.window.projection,
+                engine.window.viewportProjection,
             )
 
             program.uniform("u_bound", 0)
