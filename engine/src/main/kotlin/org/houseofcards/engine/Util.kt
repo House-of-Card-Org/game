@@ -50,10 +50,14 @@ fun Entity.button(
     text: UiValue<String>,
     font: Font,
     scale: Float = 1.0f,
+    layout: UiFlexLayout.() -> Unit = {},
     action: (Engine) -> Unit = {},
 ) {
     component(::UiFlexLayout) {
         this.padding = UiInset(20.0f)
+        this.align = UiAlign.Center
+        this.justify = UiAlign.Center
+        this.layout()
     }
     val button = component(::UiButton) {
         this.action = action
@@ -67,9 +71,13 @@ fun Entity.button(
             }
         }
     }
-    component(::UiText) {
-        this.text = text
-        this.font = font
-        this.scale = scale
+
+    entity {
+        component(::UiFlexLayout)
+        component(::UiText) {
+            this.text = text
+            this.font = font
+            this.scale = scale
+        }
     }
 }

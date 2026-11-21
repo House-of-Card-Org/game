@@ -109,28 +109,28 @@ fun main() {
             }
 
             entity {
-                button({ "New Game" }, montserratFont) {
+                button({ "New Game" }, montserratFont, layout = { this.width = UiDimension.Fixed(400.0f) }) {
                     entityMain.enable = false
                     entityNewGame.enable = true
                 }
             }
 
             entity {
-                button({ "Settings" }, montserratFont) {
+                button({ "Settings" }, montserratFont, layout = { this.width = UiDimension.Fixed(400.0f) }) {
                     entityMain.enable = false
                     entitySettings.enable = true
                 }
             }
 
             entity {
-                button({ "Credits" }, montserratFont) {
+                button({ "Credits" }, montserratFont, layout = { this.width = UiDimension.Fixed(400.0f) }) {
                     entityMain.enable = false
                     entityCredits.enable = true
                 }
             }
 
             entity {
-                button({ "Exit Game" }, montserratFont) { engine ->
+                button({ "Exit Game" }, montserratFont, layout = { this.width = UiDimension.Fixed(400.0f) }) { engine ->
                     engine.interrupt()
                 }
             }
@@ -191,7 +191,7 @@ fun main() {
                         this.gap.set(20.0f)
                     }
 
-                    for (i in 0 until 72) {
+                    for (i in 0 until 24) {
                         entity {
                             hero("Hero ${i + 1}", gothic3Font)
                         }
