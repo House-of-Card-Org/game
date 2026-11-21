@@ -69,17 +69,18 @@ fun main() {
 
     val sceneMenu = scene {
         lateinit var entityMain: Entity
-        lateinit var entitySettings: Entity
         lateinit var entityNewGame: Entity
+        lateinit var entitySettings: Entity
+        lateinit var entityCredits: Entity
 
         entityMain = entity {
             component(::UiRoot)
             component(::UiFlexLayout) {
+                this.padding = UiInset(20.0f)
                 this.direction = UiDirection.Vertical
                 this.gap = 20.0f
                 this.align = UiAlign.Center
                 this.justify = UiAlign.Center
-                this.padding = UiInset(20.0f)
             }
             component(::UiPanel) {
                 this.background = { Vector4f(0.0f, 0.0f, 0.0f, 0.5f) }
@@ -122,6 +123,13 @@ fun main() {
             }
 
             entity {
+                button({ "Credits" }, montserratFont) {
+                    entityMain.enable = false
+                    entityCredits.enable = true
+                }
+            }
+
+            entity {
                 button({ "Exit Game" }, montserratFont) { engine ->
                     engine.interrupt()
                 }
@@ -133,11 +141,11 @@ fun main() {
 
             component(::UiRoot)
             component(::UiFlexLayout) {
-                this.direction = UiDirection.Vertical
-                this.gap = 20.0f
                 this.width = UiDimension.Fill
                 this.height = UiDimension.Fill
                 this.padding = UiInset(20.0f)
+                this.direction = UiDirection.Vertical
+                this.gap = 20.0f
             }
             component(::UiPanel) {
                 this.background = { Vector4f(0.0f, 0.0f, 0.0f, 0.5f) }
@@ -145,10 +153,10 @@ fun main() {
 
             entity {
                 component(::UiFlexLayout) {
-                    this.direction = UiDirection.Horizontal
                     this.width = UiDimension.Fill
-                    this.justify = UiAlign.SpaceBetween
+                    this.direction = UiDirection.Horizontal
                     this.align = UiAlign.Center
+                    this.justify = UiAlign.SpaceBetween
                 }
 
                 entity {
@@ -177,10 +185,10 @@ fun main() {
 
                 entity {
                     component(::UiGridLayout) {
-                        this.columns = UiGridColumns.Adaptive(300.0f)
-                        this.gap.set(20.0f)
                         this.width = UiDimension.Fill
                         this.height = UiDimension.Fill
+                        this.columns = UiGridColumns.Adaptive(300.0f)
+                        this.gap.set(20.0f)
                     }
 
                     for (i in 0 until 72) {
@@ -197,11 +205,11 @@ fun main() {
 
             component(::UiRoot)
             component(::UiFlexLayout) {
-                this.direction = UiDirection.Vertical
-                this.gap = 20.0f
                 this.width = UiDimension.Fill
                 this.height = UiDimension.Fill
                 this.padding = UiInset(20.0f)
+                this.direction = UiDirection.Vertical
+                this.gap = 20.0f
             }
             component(::UiPanel) {
                 this.background = { Vector4f(0.0f, 0.0f, 0.0f, 0.5f) }
@@ -209,10 +217,10 @@ fun main() {
 
             entity {
                 component(::UiFlexLayout) {
-                    this.direction = UiDirection.Horizontal
                     this.width = UiDimension.Fill
-                    this.justify = UiAlign.SpaceBetween
+                    this.direction = UiDirection.Horizontal
                     this.align = UiAlign.Center
+                    this.justify = UiAlign.SpaceBetween
                 }
 
                 entity {
@@ -234,16 +242,86 @@ fun main() {
 
             entity {
                 component(::UiFlexLayout) {
-                    this.direction = UiDirection.Vertical
-                    this.gap = 20.0f
                     this.width = UiDimension.Fill
                     this.height = UiDimension.Fill
+                    this.direction = UiDirection.Vertical
+                    this.gap = 20.0f
                 }
 
                 entity {
                     component(::UiFlexLayout)
                     component(::UiText) {
                         this.text = { "TODO" }
+                        this.font = montserratFont
+                    }
+                }
+            }
+        }
+
+        entityCredits = entity {
+            this.enable = false
+
+            component(::UiRoot)
+            component(::UiFlexLayout) {
+                this.width = UiDimension.Fill
+                this.height = UiDimension.Fill
+                this.padding = UiInset(20.0f)
+                this.direction = UiDirection.Vertical
+                this.gap = 20.0f
+            }
+            component(::UiPanel) {
+                this.background = { Vector4f(0.0f, 0.0f, 0.0f, 0.5f) }
+            }
+
+            entity {
+                component(::UiFlexLayout) {
+                    this.width = UiDimension.Fill
+                    this.direction = UiDirection.Horizontal
+                    this.align = UiAlign.Center
+                    this.justify = UiAlign.SpaceBetween
+                }
+
+                entity {
+                    component(::UiFlexLayout)
+                    component(::UiText) {
+                        this.text = { "Credits" }
+                        this.font = gothic3Font
+                        this.scale = 2.0f
+                    }
+                }
+
+                entity {
+                    button({ "Back" }, montserratFont) {
+                        entityMain.enable = true
+                        entityCredits.enable = false
+                    }
+                }
+            }
+
+            entity {
+                component(::UiScrollLayout) {
+                    this.width = UiDimension.Fill
+                    this.height = UiDimension.Fill
+                    this.direction = UiDirection.Vertical
+                }
+
+                entity {
+                    component(::UiFlexLayout) {
+                        this.width = UiDimension.Fill
+                        this.height = UiDimension.Fill
+                    }
+                    component(::UiText) {
+                        this.text = {
+                            """
+                                Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.
+                                
+                                Duis autem vel eum iriure dolor in hendrerit in vulputate velit esse molestie consequat, vel illum dolore eu feugiat nulla facilisis at vero eros et accumsan et iusto odio dignissim qui blandit praesent luptatum zzril delenit augue duis dolore te feugait nulla facilisi. Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna aliquam erat volutpat.
+                                
+                                Ut wisi enim ad minim veniam, quis nostrud exerci tation ullamcorper suscipit lobortis nisl ut aliquip ex ea commodo consequat. Duis autem vel eum iriure dolor in hendrerit in vulputate velit esse molestie consequat, vel illum dolore eu feugiat nulla facilisis at vero eros et accumsan et iusto odio dignissim qui blandit praesent luptatum zzril delenit augue duis dolore te feugait nulla facilisi.
+                                
+                                Nam liber tempor cum soluta nobis eleifend option congue nihil imperdiet doming id quod mazim placerat facer possim assum. Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna aliquam erat volutpat. Ut wisi enim ad minim veniam, quis nostrud exerci tation ullamcorper suscipit lobortis nisl ut aliquip ex ea commodo consequat.
+                            """.trimIndent()
+                        }
                         this.font = montserratFont
                     }
                 }

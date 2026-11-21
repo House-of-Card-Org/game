@@ -3,11 +3,10 @@ package org.houseofcards.engine.ecs
 import org.houseofcards.engine.Engine
 import org.houseofcards.engine.Mesh
 import org.houseofcards.engine.gl.GlProgram
-import org.joml.Vector2f
-import org.joml.Vector2i
-import org.joml.minus
+import org.joml.*
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.opengl.GL11.*
+import org.lwjgl.system.MemoryUtil.NULL
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.reflect.KClass
@@ -42,6 +41,81 @@ private data class UiClip(
                 right = layout.position.x + layout.size.x - padding.right,
                 bottom = layout.position.y + layout.size.y - padding.bottom,
             )
+        }
+    }
+}
+
+private data class UiScrollIndicator(
+    val position: Vector2f,
+    val size: Vector2f,
+    val trackPosition: Vector2f,
+    val trackSize: Vector2f,
+) {
+    fun draw(
+        engine: Engine,
+        color: Vector4f,
+        background: Vector4f,
+    ) {
+        engine.program.flat.bind { program ->
+            program.uniform(
+                "u_projection",
+                false,
+                engine.window.viewportProjection,
+            )
+
+            engine.mesh.plane.bind { _, mesh ->
+                program.uniform(
+                    "u_model",
+                    false,
+                    Matrix4f()
+                        .translate(
+                            trackPosition.x,
+                            trackPosition.y,
+                            0.0f,
+                        )
+                        .scale(
+                            trackSize.x,
+                            trackSize.y,
+                            1.0f,
+                        ),
+                )
+
+                program.uniform("u_bound", 0)
+                program.uniform("u_color", background)
+
+                glDrawElements(
+                    GL_TRIANGLES,
+                    mesh.count,
+                    GL_UNSIGNED_INT,
+                    NULL,
+                )
+
+                program.uniform(
+                    "u_model",
+                    false,
+                    Matrix4f()
+                        .translate(
+                            position.x,
+                            position.y,
+                            0.0f,
+                        )
+                        .scale(
+                            size.x,
+                            size.y,
+                            1.0f,
+                        ),
+                )
+
+                program.uniform("u_bound", 0)
+                program.uniform("u_color", color)
+
+                glDrawElements(
+                    GL_TRIANGLES,
+                    mesh.count,
+                    GL_UNSIGNED_INT,
+                    NULL,
+                )
+            }
         }
     }
 }
@@ -1024,6 +1098,17 @@ class Scene {
 
         scissor(engine, parentClip)
 
+        if (layout is UiScrollLayout && layout.indicatorVisible) {
+            when (val indicator = scrollIndicator(layout)) {
+                null -> Unit
+                else -> indicator.draw(
+                    engine,
+                    layout.indicatorColor,
+                    layout.indicatorBackground,
+                )
+            }
+        }
+
         for (component in components(id)) {
             if (component !is UiDrawable) continue
 
@@ -1073,6 +1158,78 @@ class Scene {
             (right - left).coerceAtLeast(0),
             (bottom - top).coerceAtLeast(0),
         )
+    }
+
+    private fun scrollIndicator(layout: UiScrollLayout): UiScrollIndicator? {
+        if (layout.maxScroll <= 0.0f)
+            return null
+
+        val viewport: Float
+        val content: Float
+
+        when (layout.direction) {
+            UiDirection.Horizontal -> {
+                viewport = layout.size.x
+                content = layout.contentSize.x
+            }
+
+            UiDirection.Vertical -> {
+                viewport = layout.size.y
+                content = layout.contentSize.y
+            }
+        }
+
+        if (viewport <= 0.0f || content <= 0.0f)
+            return null
+
+        val thumbLength = (viewport * viewport / content)
+            .coerceAtLeast(layout.indicatorSize)
+            .coerceAtMost(viewport)
+
+        val progress = (layout.scroll / layout.maxScroll)
+            .coerceIn(0.0f, 1.0f)
+
+        val offset = (viewport - thumbLength) * progress
+
+        return when (layout.direction) {
+            UiDirection.Horizontal -> UiScrollIndicator(
+                position = Vector2f(
+                    layout.position.x + offset,
+                    layout.position.y + layout.size.y - layout.indicatorSize,
+                ),
+                size = Vector2f(
+                    thumbLength,
+                    layout.indicatorSize,
+                ),
+                trackPosition = Vector2f(
+                    layout.position.x,
+                    layout.position.y + layout.size.y - layout.indicatorSize,
+                ),
+                trackSize = Vector2f(
+                    viewport,
+                    layout.indicatorSize,
+                ),
+            )
+
+            UiDirection.Vertical -> UiScrollIndicator(
+                position = Vector2f(
+                    layout.position.x + layout.size.x - layout.indicatorSize,
+                    layout.position.y + offset,
+                ),
+                size = Vector2f(
+                    layout.indicatorSize,
+                    thumbLength,
+                ),
+                trackPosition = Vector2f(
+                    layout.position.x + layout.size.x - layout.indicatorSize,
+                    layout.position.y,
+                ),
+                trackSize = Vector2f(
+                    layout.indicatorSize,
+                    viewport,
+                ),
+            )
+        }
     }
 }
 

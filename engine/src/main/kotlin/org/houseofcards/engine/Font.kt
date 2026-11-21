@@ -66,10 +66,10 @@ class Font : AutoCloseable {
     private var atlasWidth: Int = 0
     private var atlasHeight: Int = 0
 
-    private var lineScale = 1.2f
+    private var lineHeight = 0.0f
 
     private val chars = mutableMapOf<Int, CharData>()
-    private val cache = mutableMapOf<Pair<String, Boolean>, Mesh>()
+    private val cache = mutableMapOf<String, Mesh>()
 
     private val charVertexLayout = layout(
         CharVertex.SIZE_BYTES,
@@ -224,6 +224,10 @@ class Font : AutoCloseable {
             )
         }
 
+        val metrics = face.size()?.metrics()
+
+        lineHeight = (metrics?.height() ?: 0) * inv * scale
+
         FT_Done_Face(face)
         FT_Done_FreeType(library)
     }
@@ -268,114 +272,91 @@ class Font : AutoCloseable {
         text: String,
         scale: Float,
         wrap: Float = Float.POSITIVE_INFINITY,
-        fitToVisualBounds: Boolean = false,
     ): Vector2f {
         val lines = measureLines(
             text,
             wrap / scale,
-            fitToVisualBounds,
         )
 
         val size = Vector2f()
 
-        for ((index, line) in lines.withIndex()) {
-            val (_, line) = line
+        for ((index, entry) in lines.withIndex()) {
+            val (_, line) = entry
 
             size.x = maxOf(size.x, line.x)
             size.y += when {
-                fitToVisualBounds && index == lines.lastIndex -> line.y
-                else -> line.y * lineScale
+                index == lines.lastIndex -> line.y
+                else -> maxOf(line.y, lineHeight)
             }
         }
 
         return size.mul(scale)
     }
 
-    private fun measureLine(
-        text: String,
-        fitToVisualBounds: Boolean = false,
-    ): Vector2f {
-        if (text.isEmpty()) return Vector2f()
-
-        if (fitToVisualBounds) {
-            val bounds = measureLineBounds(text)
-            return Vector2f(bounds.width, bounds.height)
+    private fun measureLine(text: String): Vector2f {
+        if (text.isEmpty()) {
+            return Vector2f(0.0f, lineHeight)
         }
 
-        var offsetX = 0.0f
-
-        var minX = Float.POSITIVE_INFINITY
-        var minY = Float.POSITIVE_INFINITY
-        var maxX = Float.NEGATIVE_INFINITY
-        var maxY = Float.NEGATIVE_INFINITY
-
-        for (cp in text.codePoints()) {
-            val str = String(intArrayOf(cp), 0, 1)
-
-            val data = chars[cp]
-                ?: error("missing char data for '$str'")
-
-            val left = offsetX + data.bearing.x
-            val right = left + data.size.x
-            val top = -data.bearing.y
-            val bottom = top + data.size.y
-
-            if (data.size.x > 0.0f && data.size.y > 0.0f) {
-                minX = minOf(minX, left)
-                minY = minOf(minY, top)
-                maxX = maxOf(maxX, right)
-                maxY = maxOf(maxY, bottom)
-            }
-
-            offsetX += data.advance.x
-        }
-
-        if (minX == Float.POSITIVE_INFINITY)
-            return Vector2f(offsetX, 0.0f)
+        val bounds = measureLineBounds(text)
 
         return Vector2f(
-            maxOf(offsetX, maxX) - minOf(0.0f, minX),
-            maxY - minOf(0.0f, minY),
+            bounds.width,
+            bounds.height,
         )
     }
 
     private fun measureLines(
         text: String,
         wrap: Float = Float.POSITIVE_INFINITY,
-        fitToVisualBounds: Boolean = false,
-    ): MutableList<Pair<String, Vector2f>> {
+    ): List<Pair<String, Vector2f>> {
+        if (text.isEmpty())
+            return emptyList()
+
         val lines = mutableListOf<Pair<String, Vector2f>>()
 
-        var lineText = ""
-        var lineWidth = 0.0f
+        val paragraphs = text.split('\n')
 
-        for (cp in text.codePoints()) {
-            if (cp == '\n'.code) {
-                lines += lineText to measureLine(lineText, fitToVisualBounds)
+        for (paragraph in paragraphs) {
+            var line = ""
 
-                lineText = ""
-                lineWidth = 0.0f
-                continue
+            val words = "\\S+"
+                .toRegex()
+                .findAll(paragraph)
+                .map { it.value }
+
+            for (word in words) {
+                val candidate = when {
+                    line.isEmpty() -> word
+                    else -> "$line $word"
+                }
+
+                if (textAdvance(candidate) <= wrap) {
+                    line = candidate
+                    continue
+                }
+
+                if (line.isNotEmpty()) {
+                    lines += line to measureLine(line)
+                    line = ""
+                }
+
+                if (textAdvance(word) <= wrap) {
+                    line = word
+                    continue
+                }
+
+                val fragments = splitWord(word, wrap)
+
+                for (i in 0 until fragments.lastIndex) {
+                    val fragment = fragments[i]
+                    lines += fragment to measureLine(fragment)
+                }
+
+                line = fragments.last()
             }
 
-            val str = String(intArrayOf(cp), 0, 1)
-
-            val data = chars[cp]
-                ?: error("missing char data for '$str'")
-
-            if (lineWidth + data.advance.x > wrap && lineText.isNotEmpty()) {
-                lines += lineText to measureLine(lineText, fitToVisualBounds)
-
-                lineText = str
-                lineWidth = data.advance.x
-            } else {
-                lineText += str
-                lineWidth += data.advance.x
-            }
-        }
-
-        if (lineText.isNotEmpty()) {
-            lines += lineText to measureLine(lineText, fitToVisualBounds)
+            lines += line to measureLine(line)
         }
 
         return lines
@@ -424,6 +405,63 @@ class Font : AutoCloseable {
         )
     }
 
+    private fun textAdvance(text: String): Float {
+        var advance = 0.0f
+
+        for (cp in text.codePoints()) {
+            val data = chars[cp]
+                ?: error("missing char data")
+
+            advance += data.advance.x
+        }
+
+        return advance
+    }
+
+    private fun splitWord(
+        word: String,
+        maxWidth: Float,
+    ): List<String> {
+        val codePoints = word.codePoints().toArray()
+        val hyphen = "-"
+
+        val hyphenWidth = textAdvance(hyphen)
+        val result = mutableListOf<String>()
+
+        var offset = 0
+
+        while (offset < codePoints.size) {
+            var end = offset
+            var width = 0.0f
+
+            while (end < codePoints.size) {
+                val str = String(codePoints, end, 1)
+                val nextWidth = width + textAdvance(str)
+
+                val isLast = end == codePoints.lastIndex
+                val requiredWidth = nextWidth + if (isLast) 0.0f else hyphenWidth
+
+                if (requiredWidth > maxWidth)
+                    break
+
+                width = nextWidth
+                ++end
+            }
+
+            if (end == offset)
+                ++end
+
+            val fragment = String(codePoints, offset, end - offset)
+            val isLast = end == codePoints.size
+
+            result += if (isLast) fragment else "$fragment$hyphen"
+
+            offset = end
+        }
+
+        return result
+    }
+
     fun draw(
         engine: Engine,
         text: String,
@@ -431,17 +469,17 @@ class Font : AutoCloseable {
         scale: Float,
         wrap: Float = Float.POSITIVE_INFINITY,
         color: Vector4f = Vector4f(1.0f),
-        fitToVisualBounds: Boolean = false,
     ) {
         val lines = measureLines(
             text,
             wrap / scale,
-            fitToVisualBounds,
         )
 
         var offsetY = 0.0f
 
-        for ((text, line) in lines) {
+        for ((index, entry) in lines.withIndex()) {
+            val (text, line) = entry
+
             drawLine(
                 engine,
                 text,
@@ -451,10 +489,12 @@ class Font : AutoCloseable {
                 ),
                 scale,
                 color,
-                fitToVisualBounds,
             )
 
-            offsetY += line.y * lineScale * scale
+            offsetY += when {
+                index == lines.lastIndex -> line.y
+                else -> maxOf(line.y, lineHeight)
+            } * scale
         }
     }
 
@@ -464,17 +504,11 @@ class Font : AutoCloseable {
         position: Vector2f,
         scale: Float,
         color: Vector4f = Vector4f(1.0f),
-        fitToVisualBounds: Boolean = false,
     ) {
-        val key = text to fitToVisualBounds
-        var mesh = cache[key]
+        var mesh = cache[text]
 
         if (mesh == null) {
-            val line = measureLine(text, fitToVisualBounds)
-            val bounds = when {
-                fitToVisualBounds -> measureLineBounds(text)
-                else -> null
-            }
+            val bounds = measureLineBounds(text)
 
             val vertices = Array(text.length * 4) { CharVertex(Vector2f(), Vector2f()) }
             val elements = IntArray(text.length * 6)
@@ -488,14 +522,11 @@ class Font : AutoCloseable {
                 val data = chars[cp]
                     ?: error("missing char data for '$str'")
 
-                val l = offsetX + data.bearing.x - (bounds?.left ?: 0.0f)
-                val r = l + data.size.x
+                val left = offsetX + data.bearing.x - bounds.left
+                val right = left + data.size.x
 
-                val t = when {
-                    bounds != null -> -data.bearing.y - bounds.top
-                    else -> line.y * lineScale - data.bearing.y
-                }
-                val b = t + data.size.y
+                val top = -data.bearing.y - bounds.top
+                val bottom = top + data.size.y
 
                 val base = i * 4
                 val elementBase = i * 6
@@ -503,19 +534,19 @@ class Font : AutoCloseable {
                 ++i
 
                 vertices[base + 0] = CharVertex(
-                    Vector2f(l, t),
+                    Vector2f(left, top),
                     Vector2f(data.texture.left, data.texture.top),
                 )
                 vertices[base + 1] = CharVertex(
-                    Vector2f(l, b),
+                    Vector2f(left, bottom),
                     Vector2f(data.texture.left, data.texture.bottom),
                 )
                 vertices[base + 2] = CharVertex(
-                    Vector2f(r, b),
+                    Vector2f(right, bottom),
                     Vector2f(data.texture.right, data.texture.bottom),
                 )
                 vertices[base + 3] = CharVertex(
-                    Vector2f(r, t),
+                    Vector2f(right, top),
                     Vector2f(data.texture.right, data.texture.top),
                 )
 
@@ -557,7 +588,7 @@ class Font : AutoCloseable {
                 count = elements.size
             }
 
-            cache[key] = mesh
+            cache[text] = mesh
         }
 
         engine.program.font.bind { program ->
