@@ -48,7 +48,7 @@ fun ByteBuffer.put(value: Vector4ic): ByteBuffer {
 
 fun Entity.button(
     text: UiValue<String>,
-    font: Font? = null,
+    font: Font,
     scale: Float = 1.0f,
     action: (Engine) -> Unit = {},
 ) {

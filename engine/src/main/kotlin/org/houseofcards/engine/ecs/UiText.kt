@@ -8,8 +8,9 @@ import org.joml.plus
 
 class UiText(override val entity: EntityId) : UiDrawable {
 
-    var text: UiValue<String>? = null
-    var font: Font? = null
+    lateinit var text: UiValue<String>
+    lateinit var font: Font
+
     var scale: Float = 1.0f
     val color: Vector4f = Vector4f(1.0f)
 
@@ -17,29 +18,17 @@ class UiText(override val entity: EntityId) : UiDrawable {
         engine: Engine,
         constraints: UiConstraints,
     ): UiMeasureResult {
-        val text = text
-        val font = font
+        val size = font.measure(
+            text(engine),
+            scale,
+            constraints.maxWidth,
+            true,
+        )
 
-        return when {
-            text == null || font == null -> UiMeasureResult(
-                constraints.minWidth,
-                constraints.minHeight,
-            )
-
-            else -> {
-                val size = font.measure(
-                    text(engine),
-                    scale,
-                    constraints.maxWidth,
-                    true,
-                )
-
-                UiMeasureResult(
-                    size.x.coerceIn(constraints.minWidth, constraints.maxWidth),
-                    size.y.coerceIn(constraints.minHeight, constraints.maxHeight),
-                )
-            }
-        }
+        return UiMeasureResult(
+            size.x.coerceIn(constraints.minWidth, constraints.maxWidth),
+            size.y.coerceIn(constraints.minHeight, constraints.maxHeight),
+        )
     }
 
     override fun draw(
@@ -48,18 +37,9 @@ class UiText(override val entity: EntityId) : UiDrawable {
         size: Vector2f,
         padding: UiInset,
     ) {
-        val font = when (val font = font) {
-            null -> return
-            else -> font
-        }
-        val text = when (val text = text) {
-            null -> return
-            else -> text(engine)
-        }
-
         font.draw(
             engine,
-            text,
+            text(engine),
             position + padding.origin,
             scale,
             size.x - padding.horizontal,

@@ -512,15 +512,19 @@ class Scene {
                 layout.align,
             )
 
-            is UiScrollLayout -> arrangeScroll(
-                engine,
-                layouts,
-                innerPosition,
-                innerAvailable,
-                layout.direction,
-                layout.scroll,
-                layout.contentSize,
-            )
+            is UiScrollLayout -> {
+                arrangeScroll(
+                    engine,
+                    layouts,
+                    innerPosition,
+                    innerAvailable,
+                    layout.direction,
+                    layout.scroll,
+                    layout.contentSize,
+                )
+
+                layout.scroll = layout.scroll.coerceIn(0.0f, layout.maxScroll)
+            }
         }
     }
 
