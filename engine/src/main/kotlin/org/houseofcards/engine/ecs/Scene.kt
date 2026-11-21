@@ -734,7 +734,7 @@ class Scene {
         layouts: List<UiLayout>,
         position: Vector2f,
         available: Vector2f,
-        columns: UiGridColumns,
+        gridColumns: UiGridColumns,
         gap: Vector2f,
         justify: UiAlign,
         align: UiAlign,
@@ -744,7 +744,7 @@ class Scene {
         val columns = resolveGridColumns(
             engine,
             available,
-            columns,
+            gridColumns,
             gap,
         )
         require(columns > 0)
@@ -777,8 +777,19 @@ class Scene {
         val extraColumnSize = remaining.x / columns
         val extraRowSize = remaining.y / rows
 
-        for (column in columnSize.indices) {
-            columnSize[column] += extraColumnSize
+        when (gridColumns) {
+            is UiGridColumns.Fixed -> {
+                for (column in columnSize.indices) {
+                    columnSize[column] += extraColumnSize
+                }
+            }
+
+            is UiGridColumns.Adaptive -> {
+                val width = ((available.x - gap.x * (columnSize.size - 1)) / columnSize.size)
+                    .coerceIn(gridColumns.minWidth, gridColumns.maxWidth)
+
+                columnSize.fill(width)
+            }
         }
 
         for (row in rowSize.indices) {

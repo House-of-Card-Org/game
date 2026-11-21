@@ -23,7 +23,6 @@ fun Entity.hero(text: String, font: Font) {
         this.padding = UiInset(20.0f)
         this.width = UiDimension.Fill
         this.height = UiDimension.Fill
-        this.minWidth = UiDimension.Fixed(400.0f)
         this.minHeight = UiDimension.Fixed(400.0f)
         this.justify = UiAlign.Center
         this.align = UiAlign.Center
@@ -178,7 +177,7 @@ fun main() {
 
                 entity {
                     component(::UiGridLayout) {
-                        this.columns = UiGridColumns.Adaptive(400.0f)
+                        this.columns = UiGridColumns.Adaptive(300.0f)
                         this.gap.set(20.0f)
                         this.width = UiDimension.Fill
                         this.height = UiDimension.Fill
