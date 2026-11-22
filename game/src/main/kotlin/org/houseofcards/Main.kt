@@ -16,17 +16,26 @@ import org.lwjgl.opengl.GLUtil
 import org.lwjgl.system.MemoryUtil.NULL
 import kotlin.time.DurationUnit
 
-fun Entity.hero(text: String, font: Font) {
-    lateinit var button: UiButton
-
+fun Entity.hero(
+    text: String,
+    font: Font,
+    // atlas: GlTexture,
+    // frames: List<Mesh>,
+    // frameWidth: Int,
+    // frameHeight: Int,
+) {
     component(::UiFlexLayout) {
-        this.padding = UiInset(20.0f)
         this.width = UiDimension.Fill
         this.height = UiDimension.Fill
         this.minHeight = UiDimension.Fixed(400.0f)
-        this.justify = UiAlign.Center
+        this.padding = UiInset(20.0f)
         this.align = UiAlign.Center
+        this.justify = UiAlign.Center
     }
+    val button = component(::UiButton) {
+        this.action = { println("select $text") }
+    }
+
     component(::UiPanel) {
         this.background = {
             when {
@@ -36,9 +45,13 @@ fun Entity.hero(text: String, font: Font) {
             }
         }
     }
-    button = component(::UiButton) {
-        this.action = { println("select $text") }
-    }
+
+    // component(::UiSprite) {
+    //     this.atlas = atlas
+    //     this.frames = frames
+    //     this.frameWidth = frameWidth
+    //     this.frameHeight = frameHeight
+    // }
 
     entity {
         component(::UiFlexLayout)
@@ -64,8 +77,8 @@ fun main() {
         }
     }
 
-    val gothic3Font = Font()
-    val montserratFont = Font()
+    val titleFont = Font()
+    val textFont = Font()
 
     val sceneMenu = scene {
         lateinit var entityMain: Entity
@@ -92,7 +105,7 @@ fun main() {
                 }
                 component(::UiText) {
                     this.text = { "House of Cards" }
-                    this.font = gothic3Font
+                    this.font = titleFont
                     this.scale = 2.5f
                 }
             }
@@ -103,34 +116,34 @@ fun main() {
                 }
                 component(::UiText) {
                     this.text = { engine -> "FPS: ${engine.frequency}" }
-                    this.font = montserratFont
+                    this.font = textFont
                     this.scale = 0.5f
                 }
             }
 
             entity {
-                button({ "New Game" }, montserratFont, layout = { this.width = UiDimension.Fixed(400.0f) }) {
+                button({ "New Game" }, textFont, layout = { this.width = UiDimension.Fixed(400.0f) }) {
                     entityMain.enable = false
                     entityNewGame.enable = true
                 }
             }
 
             entity {
-                button({ "Settings" }, montserratFont, layout = { this.width = UiDimension.Fixed(400.0f) }) {
+                button({ "Settings" }, textFont, layout = { this.width = UiDimension.Fixed(400.0f) }) {
                     entityMain.enable = false
                     entitySettings.enable = true
                 }
             }
 
             entity {
-                button({ "Credits" }, montserratFont, layout = { this.width = UiDimension.Fixed(400.0f) }) {
+                button({ "Credits" }, textFont, layout = { this.width = UiDimension.Fixed(400.0f) }) {
                     entityMain.enable = false
                     entityCredits.enable = true
                 }
             }
 
             entity {
-                button({ "Exit Game" }, montserratFont, layout = { this.width = UiDimension.Fixed(400.0f) }) { engine ->
+                button({ "Exit Game" }, textFont, layout = { this.width = UiDimension.Fixed(400.0f) }) { engine ->
                     engine.interrupt()
                 }
             }
@@ -163,13 +176,13 @@ fun main() {
                     component(::UiFlexLayout)
                     component(::UiText) {
                         this.text = { "Select your Hero" }
-                        this.font = gothic3Font
+                        this.font = titleFont
                         this.scale = 2.0f
                     }
                 }
 
                 entity {
-                    button({ "Back" }, montserratFont) {
+                    button({ "Back" }, textFont) {
                         entityMain.enable = true
                         entityNewGame.enable = false
                     }
@@ -193,7 +206,10 @@ fun main() {
 
                     for (i in 0 until 24) {
                         entity {
-                            hero("Hero ${i + 1}", gothic3Font)
+                            hero(
+                                "Hero ${i + 1}",
+                                titleFont,
+                            )
                         }
                     }
                 }
@@ -227,13 +243,13 @@ fun main() {
                     component(::UiFlexLayout)
                     component(::UiText) {
                         this.text = { "Settings" }
-                        this.font = gothic3Font
+                        this.font = titleFont
                         this.scale = 2.0f
                     }
                 }
 
                 entity {
-                    button({ "Back" }, montserratFont) {
+                    button({ "Back" }, textFont) {
                         entityMain.enable = true
                         entitySettings.enable = false
                     }
@@ -252,7 +268,7 @@ fun main() {
                     component(::UiFlexLayout)
                     component(::UiText) {
                         this.text = { "TODO" }
-                        this.font = montserratFont
+                        this.font = textFont
                     }
                 }
             }
@@ -285,13 +301,13 @@ fun main() {
                     component(::UiFlexLayout)
                     component(::UiText) {
                         this.text = { "Credits" }
-                        this.font = gothic3Font
+                        this.font = titleFont
                         this.scale = 2.0f
                     }
                 }
 
                 entity {
-                    button({ "Back" }, montserratFont) {
+                    button({ "Back" }, textFont) {
                         entityMain.enable = true
                         entityCredits.enable = false
                     }
@@ -322,7 +338,7 @@ fun main() {
                                 Nam liber tempor cum soluta nobis eleifend option congue nihil imperdiet doming id quod mazim placerat facer possim assum. Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna aliquam erat volutpat. Ut wisi enim ad minim veniam, quis nostrud exerci tation ullamcorper suscipit lobortis nisl ut aliquip ex ea commodo consequat.
                             """.trimIndent()
                         }
-                        this.font = montserratFont
+                        this.font = textFont
                     }
                 }
             }
@@ -364,16 +380,16 @@ fun main() {
                 }
             }
 
-            val objectCube = resource("object.cube")
+            val objectCube = resource("object.cube.obj")
                 .load()
                 .use { ObjectFile.load(it) }
-            val objectPlane = resource("object.plane")
+            val objectPlane = resource("object.plane.obj")
                 .load()
                 .use { ObjectFile.load(it) }
 
             programShaded = program {
                 attach(GlShader.Type.Vertex) {
-                    val string = resource("shader.primary.vertex")
+                    val string = resource("shader.primary.vertex.glsl")
                         .load()
                         .use { it.bufferedReader().readText() }
 
@@ -382,7 +398,7 @@ fun main() {
                 }
 
                 attach(GlShader.Type.Fragment) {
-                    val string = resource("shader.primary.fragment")
+                    val string = resource("shader.primary.fragment.glsl")
                         .load()
                         .use { it.bufferedReader().readText() }
 
@@ -396,7 +412,7 @@ fun main() {
 
             programFont = program {
                 attach(GlShader.Type.Vertex) {
-                    val string = resource("shader.font.vertex")
+                    val string = resource("shader.font.vertex.glsl")
                         .load()
                         .use { it.bufferedReader().readText() }
 
@@ -405,7 +421,7 @@ fun main() {
                 }
 
                 attach(GlShader.Type.Fragment) {
-                    val string = resource("shader.font.fragment")
+                    val string = resource("shader.font.fragment.glsl")
                         .load()
                         .use { it.bufferedReader().readText() }
 
@@ -419,7 +435,7 @@ fun main() {
 
             programFlat = program {
                 attach(GlShader.Type.Vertex) {
-                    val string = resource("shader.primary.vertex")
+                    val string = resource("shader.primary.vertex.glsl")
                         .load()
                         .use { it.bufferedReader().readText() }
 
@@ -428,7 +444,7 @@ fun main() {
                 }
 
                 attach(GlShader.Type.Fragment) {
-                    val string = resource("shader.flat.fragment")
+                    val string = resource("shader.flat.fragment.glsl")
                         .load()
                         .use { it.bufferedReader().readText() }
 
@@ -443,13 +459,13 @@ fun main() {
             meshCube = objectCube.generate()
             meshPlane = objectPlane.generate()
 
-            resource("font.gothic3")
+            resource("font.astro-space.ttf")
                 .load()
-                .use { gothic3Font.load(it, 64, 0.5f) }
+                .use { titleFont.load(it, 64, 0.5f) }
 
-            resource("font.montserrat")
+            resource("font.montserrat.ttf")
                 .load()
-                .use { montserratFont.load(it, 64, 0.5f) }
+                .use { textFont.load(it, 64, 0.5f) }
 
             program.shaded = programShaded
             program.font = programFont
@@ -474,8 +490,8 @@ fun main() {
             meshCube.close()
             meshPlane.close()
 
-            gothic3Font.close()
-            montserratFont.close()
+            titleFont.close()
+            textFont.close()
         }
 
         layer(true) {

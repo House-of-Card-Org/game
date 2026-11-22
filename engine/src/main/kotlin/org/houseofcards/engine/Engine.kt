@@ -1,9 +1,10 @@
 package org.houseofcards.engine
 
 import org.houseofcards.engine.gl.GlProgram
-import org.joml.Matrix4f
+import org.houseofcards.engine.scanner.Scanner
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.glfw.GLFWErrorCallback
+import java.io.File
 import kotlin.math.ceil
 import kotlin.time.*
 
@@ -33,12 +34,13 @@ class Engine(title: String) : AutoCloseable, Runnable {
 
     private val slot = (1.0 / 60.0).toDuration(DurationUnit.SECONDS)
 
+    private val prefix = listOf("drawable", "font", "hero", "locale", "music", "object", "shader")
+
     private val resources: Map<String, Resource> =
-        parseJson(
-            Resource("resources.json")
-                .load()
-                .use { it.reader().readText() }
-        ).fromJson()
+        Scanner()
+            .filterNot { it.endsWith(".class") }
+            .filter { prefix.any { p -> it.startsWith(p) } }
+            .associate { it.replace(File.separatorChar, '.') to Resource(it) }
 
     val window: Window
 

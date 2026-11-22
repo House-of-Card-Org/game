@@ -126,20 +126,58 @@ class GlTexture(target: Target) : AutoCloseable {
     val handle
         get() = handles[0]
 
+    val width: Int
+        get() = glGetTextureParameteri(handle, GL_TEXTURE_WIDTH)
+    val height: Int
+        get() = glGetTextureParameteri(handle, GL_TEXTURE_HEIGHT)
+
     init {
         glCreateTextures(target.value, handles)
     }
 
-    fun storage(levels: Int, internalFormat: InternalFormat, width: Int) {
-        glTextureStorage1D(handle, levels, internalFormat.value, width)
+    fun storage(
+        levels: Int,
+        internalFormat: InternalFormat,
+        width: Int,
+    ) {
+        glTextureStorage1D(
+            handle,
+            levels,
+            internalFormat.value,
+            width,
+        )
     }
 
-    fun storage(levels: Int, internalFormat: InternalFormat, width: Int, height: Int) {
-        glTextureStorage2D(handle, levels, internalFormat.value, width, height)
+    fun storage(
+        levels: Int,
+        internalFormat: InternalFormat,
+        width: Int,
+        height: Int,
+    ) {
+        glTextureStorage2D(
+            handle,
+            levels,
+            internalFormat.value,
+            width,
+            height,
+        )
     }
 
-    fun storage(levels: Int, internalFormat: InternalFormat, width: Int, height: Int, depth: Int) {
-        glTextureStorage3D(handle, levels, internalFormat.value, width, height, depth)
+    fun storage(
+        levels: Int,
+        internalFormat: InternalFormat,
+        width: Int,
+        height: Int,
+        depth: Int,
+    ) {
+        glTextureStorage3D(
+            handle,
+            levels,
+            internalFormat.value,
+            width,
+            height,
+            depth,
+        )
     }
 
     fun subImage(
@@ -236,7 +274,10 @@ class GlTexture(target: Target) : AutoCloseable {
             handle,
         )
         block(this)
-        glBindTextureUnit(0, 0)
+        glBindTextureUnit(
+            unit,
+            0,
+        )
     }
 
     fun bind(
@@ -258,7 +299,10 @@ class GlTexture(target: Target) : AutoCloseable {
             format.value,
         )
         block(this)
-        glBindTextureUnit(0, 0)
+        glBindTextureUnit(
+            unit,
+            0,
+        )
     }
 
     override fun close() {

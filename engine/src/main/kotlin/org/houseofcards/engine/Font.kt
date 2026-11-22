@@ -27,18 +27,6 @@ class Font : AutoCloseable {
         private const val MAX_CP = 0xFFFF
     }
 
-    data class Rect(
-        val left: Float,
-        val top: Float,
-        val right: Float,
-        val bottom: Float,
-    ) {
-        val width
-            get() = right - left
-        val height
-            get() = bottom - top
-    }
-
     private data class CharData(
         val texture: Rect,
         val size: Vector2f,
@@ -67,9 +55,15 @@ class Font : AutoCloseable {
     private var atlasHeight: Int = 0
 
     private var lineHeight = 0.0f
+    private var lineAdvance = 0.0f
 
     private val chars = mutableMapOf<Int, CharData>()
     private val cache = mutableMapOf<String, Mesh>()
+
+    private fun charData(cp: Int): CharData {
+        val str = String(intArrayOf(cp), 0, 1)
+        return chars[cp] ?: error("missing char data for '$str'")
+    }
 
     private val charVertexLayout = layout(
         CharVertex.SIZE_BYTES,
@@ -115,8 +109,7 @@ class Font : AutoCloseable {
         val mapping = mutableMapOf<Int, Int>()
         for (cp in MIN_CP..MAX_CP) {
             val idx = FT_Get_Char_Index(face, cp.toLong())
-            if (idx == 0)
-                continue
+            if (idx == 0) continue
 
             mapping[cp] = idx
 
@@ -131,6 +124,9 @@ class Font : AutoCloseable {
             maxBitmapWidth = maxOf(maxBitmapWidth, bitmapWidth)
             maxBitmapRows = maxOf(maxBitmapRows, bitmapRows)
         }
+
+        maxBitmapWidth *= 2
+        maxBitmapRows *= 2
 
         val tileCountRoot = ceil(sqrt(mapping.size.toFloat())).toInt()
         val tileDelta = 1.0f / tileCountRoot
@@ -227,6 +223,7 @@ class Font : AutoCloseable {
         val metrics = face.size()?.metrics()
 
         lineHeight = (metrics?.height() ?: 0) * inv * scale
+        lineAdvance = (metrics?.max_advance() ?: 0) * inv * scale
 
         FT_Done_Face(face)
         FT_Done_FreeType(library)
@@ -338,7 +335,6 @@ class Font : AutoCloseable {
 
                 if (line.isNotEmpty()) {
                     lines += line to measureLine(line)
-                    line = ""
                 }
 
                 if (textAdvance(word) <= wrap) {
@@ -371,8 +367,7 @@ class Font : AutoCloseable {
         var maxY = Float.NEGATIVE_INFINITY
 
         for (cp in text.codePoints()) {
-            val data = chars[cp]
-                ?: error("missing char data")
+            val data = charData(cp)
 
             val left = offsetX + data.bearing.x
             val right = left + data.size.x
@@ -409,8 +404,7 @@ class Font : AutoCloseable {
         var advance = 0.0f
 
         for (cp in text.codePoints()) {
-            val data = chars[cp]
-                ?: error("missing char data")
+            val data = charData(cp)
 
             advance += data.advance.x
         }
@@ -517,10 +511,7 @@ class Font : AutoCloseable {
             var offsetX = 0.0f
 
             for (cp in text.codePoints()) {
-                val str = String(intArrayOf(cp), 0, 1)
-
-                val data = chars[cp]
-                    ?: error("missing char data for '$str'")
+                val data = charData(cp)
 
                 val left = offsetX + data.bearing.x - bounds.left
                 val right = left + data.size.x
