@@ -16,11 +16,18 @@ class UiSprite(override val entity: EntityId) : UiDrawable {
         Stretch,
     }
 
+    enum class Align {
+        Start, Center, End,
+    }
+
+    data class Axis(val x: Align, val y: Align)
+
     lateinit var sprite: UiValue<Sprite>
 
     var frame: UiValue<Int> = { 0 }
     var scale: Float = 1.0f
     var mode: Mode = Mode.Fit
+    var align: Axis = Axis(Align.Center, Align.Center)
 
     override fun measure(
         engine: Engine,
@@ -64,8 +71,16 @@ class UiSprite(override val entity: EntityId) : UiDrawable {
             }
         }
 
-        val offsetX = (size.x - width) * 0.5f
-        val offsetY = (size.y - height) * 0.5f
+        val offsetX = when (align.x) {
+            Align.Start -> 0.0f
+            Align.Center -> (size.x - width) * 0.5f
+            Align.End -> (size.x - width)
+        }
+        val offsetY = when (align.y) {
+            Align.Start -> 0.0f
+            Align.Center -> (size.y - height) * 0.5f
+            Align.End -> (size.y - height)
+        }
 
         engine.program.flat.bind { program ->
             program.uniform(
