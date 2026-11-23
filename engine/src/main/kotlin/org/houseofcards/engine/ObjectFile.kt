@@ -15,106 +15,40 @@ data class ObjectFile(
     val normals: List<Vector3fc>,
     val faces: List<Face>,
 ) {
-
     data class Vertex(
         val position: Int,
         val texture: Int,
         val normal: Int,
-    )
+    ) {
+        companion object {
+            const val SIZE_BYTES = (3 + 2 + 3) * Float.SIZE_BYTES
+
+            const val OFFSET_POSITION = 0
+            const val OFFSET_TEXTURE = 3 * Float.SIZE_BYTES
+            const val OFFSET_NORMAL = (3 + 2) * Float.SIZE_BYTES
+        }
+    }
 
     data class Face(
         val vertices: List<Vertex>,
     )
 
-    fun generate(): Mesh = mesh(layout) {
-        val vertices = mutableListOf<Float>()
-        val elements = mutableListOf<Int>()
-
-        var offset = 0
-        for (face in faces) {
-            for (i in 1 until face.vertices.size - 1) {
-                elements += offset
-                elements += offset + i
-                elements += offset + i + 1
-            }
-
-            for (vertex in face.vertices) {
-                val position =
-                    if (vertex.position > 0) positions[vertex.position - 1]
-                    else if (vertex.position < 0) positions[positions.size + vertex.position]
-                    else Vector3f()
-
-                val texture =
-                    if (vertex.texture > 0) textures[vertex.texture - 1]
-                    else if (vertex.texture < 0) textures[textures.size + vertex.texture]
-                    else Vector2f()
-
-                val normal =
-                    if (vertex.normal > 0) normals[vertex.normal - 1]
-                    else if (vertex.normal < 0) normals[normals.size + vertex.normal]
-                    else Vector3f()
-
-                vertices += position[0]
-                vertices += position[1]
-                vertices += position[2]
-
-                vertices += texture[0]
-                vertices += texture[1]
-
-                vertices += normal[0]
-                vertices += normal[1]
-                vertices += normal[2]
-
-                ++offset
-            }
-        }
-
-        vertexBuffer.apply {
-            val data = BufferUtils
-                .createByteBuffer(vertices.size * Float.SIZE_BYTES)
-                .apply {
-                    for (vertex in vertices) {
-                        putFloat(vertex)
-                    }
-                }
-                .flip()
-
-            data(data, GlBuffer.Usage.StaticDraw)
-        }
-
-        elementBuffer.apply {
-            val data = BufferUtils
-                .createByteBuffer(elements.size * Int.SIZE_BYTES)
-                .apply {
-                    for (element in elements) {
-                        putInt(element)
-                    }
-                }
-                .flip()
-
-            data(data, GlBuffer.Usage.StaticDraw)
-        }
-
-        count = elements.size
-    }
-
     companion object {
-
-        private val layout = layout((3 + 2 + 3) * Float.SIZE_BYTES) {
+        private val layout = layout(Vertex.SIZE_BYTES) {
             attribute(
                 size = 3,
                 type = GlVertexArray.Type.Float,
-                offset = 0,
+                offset = Vertex.OFFSET_POSITION,
             )
             attribute(
                 size = 2,
                 type = GlVertexArray.Type.Float,
-                offset = 3 * Float.SIZE_BYTES,
+                offset = Vertex.OFFSET_TEXTURE,
             )
             attribute(
                 size = 3,
                 type = GlVertexArray.Type.Float,
-                offset = (3 + 2) * Float.SIZE_BYTES,
+                offset = Vertex.OFFSET_NORMAL,
             )
         }
 
@@ -236,5 +170,77 @@ data class ObjectFile(
                 else -> Unit
             }
         }
+    }
+
+    fun generate(): Mesh = mesh(layout) {
+        val vertices = mutableListOf<Float>()
+        val elements = mutableListOf<Int>()
+
+        var offset = 0
+        for (face in faces) {
+            for (i in 1 until face.vertices.size - 1) {
+                elements += offset
+                elements += offset + i
+                elements += offset + i + 1
+            }
+
+            for (vertex in face.vertices) {
+                val position =
+                    if (vertex.position > 0) positions[vertex.position - 1]
+                    else if (vertex.position < 0) positions[positions.size + vertex.position]
+                    else Vector3f()
+
+                val texture =
+                    if (vertex.texture > 0) textures[vertex.texture - 1]
+                    else if (vertex.texture < 0) textures[textures.size + vertex.texture]
+                    else Vector2f()
+
+                val normal =
+                    if (vertex.normal > 0) normals[vertex.normal - 1]
+                    else if (vertex.normal < 0) normals[normals.size + vertex.normal]
+                    else Vector3f()
+
+                vertices += position[0]
+                vertices += position[1]
+                vertices += position[2]
+
+                vertices += texture[0]
+                vertices += texture[1]
+
+                vertices += normal[0]
+                vertices += normal[1]
+                vertices += normal[2]
+
+                ++offset
+            }
+        }
+
+        vertexBuffer.apply {
+            val data = BufferUtils
+                .createByteBuffer(vertices.size * Float.SIZE_BYTES)
+                .apply {
+                    for (vertex in vertices) {
+                        putFloat(vertex)
+                    }
+                }
+                .flip()
+
+            data(data, GlBuffer.Usage.StaticDraw)
+        }
+
+        elementBuffer.apply {
+            val data = BufferUtils
+                .createByteBuffer(elements.size * Int.SIZE_BYTES)
+                .apply {
+                    for (element in elements) {
+                        putInt(element)
+                    }
+                }
+                .flip()
+
+            data(data, GlBuffer.Usage.StaticDraw)
+        }
+
+        count = elements.size
     }
 }

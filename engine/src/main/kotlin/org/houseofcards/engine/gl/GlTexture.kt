@@ -126,11 +126,6 @@ class GlTexture(target: Target) : AutoCloseable {
     val handle
         get() = handles[0]
 
-    val width: Int
-        get() = glGetTextureParameteri(handle, GL_TEXTURE_WIDTH)
-    val height: Int
-        get() = glGetTextureParameteri(handle, GL_TEXTURE_HEIGHT)
-
     init {
         glCreateTextures(target.value, handles)
     }

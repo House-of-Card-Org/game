@@ -9,7 +9,7 @@ import org.joml.plus
 class UiText(override val entity: EntityId) : UiDrawable {
 
     lateinit var text: UiValue<String>
-    lateinit var font: Font
+    lateinit var font: UiValue<Font>
 
     var scale: Float = 1.0f
     val color: Vector4f = Vector4f(1.0f)
@@ -18,7 +18,7 @@ class UiText(override val entity: EntityId) : UiDrawable {
         engine: Engine,
         constraints: UiConstraints,
     ): UiMeasureResult {
-        val size = font.measure(
+        val size = font(engine).measure(
             text(engine),
             scale,
             constraints.maxWidth,
@@ -36,7 +36,7 @@ class UiText(override val entity: EntityId) : UiDrawable {
         size: Vector2f,
         padding: UiInset,
     ) {
-        font.draw(
+        font(engine).draw(
             engine,
             text(engine),
             position + padding.origin,

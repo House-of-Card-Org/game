@@ -1,33 +1,38 @@
 package org.houseofcards.engine.ecs
 
 import org.houseofcards.engine.Engine
-import org.houseofcards.engine.Mesh
-import org.houseofcards.engine.gl.GlTexture
+import org.houseofcards.engine.Sprite
 import org.joml.Matrix4f
 import org.joml.Vector2f
+import org.joml.Vector4f
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.system.MemoryUtil.NULL
 
 class UiSprite(override val entity: EntityId) : UiDrawable {
 
-    lateinit var atlas: GlTexture
-    lateinit var frames: List<Mesh>
+    enum class Mode {
+        Fit,
+        Fill,
+        Stretch,
+    }
 
-    var frameWidth: Int = 0
-    var frameHeight: Int = 0
+    lateinit var sprite: UiValue<Sprite>
 
-    var frame: Int = 0
+    var frame: UiValue<Int> = { 0 }
     var scale: Float = 1.0f
+    var mode: Mode = Mode.Fit
 
     override fun measure(
         engine: Engine,
         constraints: UiConstraints,
     ): UiMeasureResult {
+        val sprite = sprite(engine)
+
         return UiMeasureResult(
-            (scale * frameWidth)
+            (scale * sprite.frameWidth)
                 .coerceAtLeast(constraints.minWidth)
                 .coerceAtMost(constraints.maxWidth),
-            (scale * frameHeight)
+            (scale * sprite.frameHeight)
                 .coerceAtLeast(constraints.minHeight)
                 .coerceAtMost(constraints.maxHeight),
         )
@@ -39,17 +44,44 @@ class UiSprite(override val entity: EntityId) : UiDrawable {
         size: Vector2f,
         padding: UiInset,
     ) {
+        val sprite = sprite(engine)
+        val frame = frame(engine)
+
+        val aspect = sprite.frameWidth.toFloat() / sprite.frameHeight.toFloat()
+        val target = size.x / size.y
+
+        val (width, height) = when (mode) {
+            Mode.Stretch -> size.x to size.y
+
+            Mode.Fit -> when {
+                aspect > target -> size.x to (size.x / aspect)
+                else -> (size.y * aspect) to size.y
+            }
+
+            Mode.Fill -> when {
+                aspect > target -> (size.y * aspect) to size.y
+                else -> size.x to (size.x / aspect)
+            }
+        }
+
+        val offsetX = (size.x - width) * 0.5f
+        val offsetY = (size.y - height) * 0.5f
+
         engine.program.flat.bind { program ->
             program.uniform(
                 "u_model",
                 false,
                 Matrix4f()
                     .translate(
-                        position.x,
-                        position.y,
+                        position.x + offsetX,
+                        position.y + offsetY,
                         0.0f,
                     )
-                    .scale(size.x, size.y, 1.0f),
+                    .scale(
+                        width,
+                        height,
+                        1.0f,
+                    ),
             )
             program.uniform(
                 "u_projection",
@@ -58,9 +90,10 @@ class UiSprite(override val entity: EntityId) : UiDrawable {
             )
 
             program.uniform("u_bound", 1)
+            program.uniform("u_color", Vector4f(1.0f))
 
-            atlas.bind(0) {
-                frames[frame % frames.size].bind { _, mesh ->
+            sprite.atlas.bind(0) {
+                sprite.frames[frame % sprite.frames.size].bind { _, mesh ->
                     glDrawElements(
                         GL_TRIANGLES,
                         mesh.count,

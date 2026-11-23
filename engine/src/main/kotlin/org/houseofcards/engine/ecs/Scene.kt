@@ -28,11 +28,24 @@ private data class UiClip(
             bottom = minOf(bottom, other.bottom),
         )
 
+    fun isEmpty(): Boolean {
+        return right <= left || bottom <= top
+    }
+
     companion object {
         fun viewport(size: Vector2i) =
             UiClip(0.0f, 0.0f, size.x.toFloat(), size.y.toFloat())
 
         fun content(layout: UiLayout): UiClip {
+            return UiClip(
+                left = layout.position.x,
+                top = layout.position.y,
+                right = layout.position.x + layout.size.x,
+                bottom = layout.position.y + layout.size.y,
+            )
+        }
+
+        fun children(layout: UiLayout): UiClip {
             val padding = layout.padding
 
             return UiClip(
@@ -1096,6 +1109,9 @@ class Scene {
 
         val layout = component<UiLayout>(id) ?: return
 
+        val clip = clip(layout, parentClip)
+        if (clip.isEmpty()) return
+
         scissor(engine, parentClip)
 
         if (layout is UiScrollLayout && layout.indicatorVisible) {
@@ -1120,8 +1136,6 @@ class Scene {
             )
         }
 
-        val clip = clip(layout, parentClip)
-
         for (entity in children(id)) {
             draw(
                 engine,
@@ -1137,9 +1151,11 @@ class Scene {
         layout: UiLayout,
         parentClip: UiClip,
     ): UiClip {
-        if (layout !is UiScrollLayout) return parentClip
+        if (layout !is UiScrollLayout) {
+            return parentClip.intersect(UiClip.content(layout))
+        }
 
-        return parentClip.intersect(UiClip.content(layout))
+        return parentClip.intersect(UiClip.children(layout))
     }
 
     private fun scissor(

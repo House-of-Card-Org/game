@@ -18,11 +18,8 @@ import kotlin.time.DurationUnit
 
 fun Entity.hero(
     text: String,
-    font: Font,
-    // atlas: GlTexture,
-    // frames: List<Mesh>,
-    // frameWidth: Int,
-    // frameHeight: Int,
+    font: UiValue<Font>,
+    sprite: UiValue<Sprite>,
 ) {
     component(::UiFlexLayout) {
         this.width = UiDimension.Fill
@@ -45,13 +42,11 @@ fun Entity.hero(
             }
         }
     }
-
-    // component(::UiSprite) {
-    //     this.atlas = atlas
-    //     this.frames = frames
-    //     this.frameWidth = frameWidth
-    //     this.frameHeight = frameHeight
-    // }
+    component(::UiSprite) {
+        this.sprite = sprite
+        this.frame = { engine -> engine.count / 3 }
+        this.mode = UiSprite.Mode.Fill
+    }
 
     entity {
         component(::UiFlexLayout)
@@ -77,8 +72,10 @@ fun main() {
         }
     }
 
-    val titleFont = Font()
-    val textFont = Font()
+    lateinit var titleFont: Font
+    lateinit var textFont: Font
+
+    lateinit var heroSprite: Sprite
 
     val sceneMenu = scene {
         lateinit var entityMain: Entity
@@ -105,7 +102,7 @@ fun main() {
                 }
                 component(::UiText) {
                     this.text = { "House of Cards" }
-                    this.font = titleFont
+                    this.font = { titleFont }
                     this.scale = 2.5f
                 }
             }
@@ -116,34 +113,34 @@ fun main() {
                 }
                 component(::UiText) {
                     this.text = { engine -> "FPS: ${engine.frequency}" }
-                    this.font = textFont
+                    this.font = { textFont }
                     this.scale = 0.5f
                 }
             }
 
             entity {
-                button({ "New Game" }, textFont, layout = { this.width = UiDimension.Fixed(400.0f) }) {
+                button({ "New Game" }, { textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) {
                     entityMain.enable = false
                     entityNewGame.enable = true
                 }
             }
 
             entity {
-                button({ "Settings" }, textFont, layout = { this.width = UiDimension.Fixed(400.0f) }) {
+                button({ "Settings" }, { textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) {
                     entityMain.enable = false
                     entitySettings.enable = true
                 }
             }
 
             entity {
-                button({ "Credits" }, textFont, layout = { this.width = UiDimension.Fixed(400.0f) }) {
+                button({ "Credits" }, { textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) {
                     entityMain.enable = false
                     entityCredits.enable = true
                 }
             }
 
             entity {
-                button({ "Exit Game" }, textFont, layout = { this.width = UiDimension.Fixed(400.0f) }) { engine ->
+                button({ "Exit Game" }, { textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) { engine ->
                     engine.interrupt()
                 }
             }
@@ -176,16 +173,25 @@ fun main() {
                     component(::UiFlexLayout)
                     component(::UiText) {
                         this.text = { "Select your Hero" }
-                        this.font = titleFont
+                        this.font = { titleFont }
                         this.scale = 2.0f
                     }
                 }
 
                 entity {
-                    button({ "Back" }, textFont) {
+                    button({ "Back" }, { textFont }) {
                         entityMain.enable = true
                         entityNewGame.enable = false
                     }
+                }
+            }
+
+            entity {
+                component(::UiFlexLayout)
+                component(::UiText) {
+                    this.text = { engine -> "FPS: ${engine.frequency}" }
+                    this.font = { textFont }
+                    this.scale = 0.5f
                 }
             }
 
@@ -208,7 +214,8 @@ fun main() {
                         entity {
                             hero(
                                 "Hero ${i + 1}",
-                                titleFont,
+                                { titleFont },
+                                { heroSprite },
                             )
                         }
                     }
@@ -243,16 +250,25 @@ fun main() {
                     component(::UiFlexLayout)
                     component(::UiText) {
                         this.text = { "Settings" }
-                        this.font = titleFont
+                        this.font = { titleFont }
                         this.scale = 2.0f
                     }
                 }
 
                 entity {
-                    button({ "Back" }, textFont) {
+                    button({ "Back" }, { textFont }) {
                         entityMain.enable = true
                         entitySettings.enable = false
                     }
+                }
+            }
+
+            entity {
+                component(::UiFlexLayout)
+                component(::UiText) {
+                    this.text = { engine -> "FPS: ${engine.frequency}" }
+                    this.font = { textFont }
+                    this.scale = 0.5f
                 }
             }
 
@@ -268,7 +284,7 @@ fun main() {
                     component(::UiFlexLayout)
                     component(::UiText) {
                         this.text = { "TODO" }
-                        this.font = textFont
+                        this.font = { textFont }
                     }
                 }
             }
@@ -301,16 +317,25 @@ fun main() {
                     component(::UiFlexLayout)
                     component(::UiText) {
                         this.text = { "Credits" }
-                        this.font = titleFont
+                        this.font = { titleFont }
                         this.scale = 2.0f
                     }
                 }
 
                 entity {
-                    button({ "Back" }, textFont) {
+                    button({ "Back" }, { textFont }) {
                         entityMain.enable = true
                         entityCredits.enable = false
                     }
+                }
+            }
+
+            entity {
+                component(::UiFlexLayout)
+                component(::UiText) {
+                    this.text = { engine -> "FPS: ${engine.frequency}" }
+                    this.font = { textFont }
+                    this.scale = 0.5f
                 }
             }
 
@@ -338,7 +363,7 @@ fun main() {
                                 Nam liber tempor cum soluta nobis eleifend option congue nihil imperdiet doming id quod mazim placerat facer possim assum. Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna aliquam erat volutpat. Ut wisi enim ad minim veniam, quis nostrud exerci tation ullamcorper suscipit lobortis nisl ut aliquip ex ea commodo consequat.
                             """.trimIndent()
                         }
-                        this.font = textFont
+                        this.font = { textFont }
                     }
                 }
             }
@@ -357,7 +382,7 @@ fun main() {
         var angleY = 0.0
 
         onStart {
-            window.setSwapInterval(1)
+            window.setSwapInterval(0)
             window.createCapabilities()
 
             GLUtil.setupDebugMessageCallback()
@@ -461,11 +486,13 @@ fun main() {
 
             resource("font.astro-space.ttf")
                 .load()
-                .use { titleFont.load(it, 64, 0.5f) }
+                .use { titleFont = Font.load(it, 64, 0.5f) }
 
             resource("font.montserrat.ttf")
                 .load()
-                .use { textFont.load(it, 64, 0.5f) }
+                .use { textFont = Font.load(it, 64, 0.5f) }
+
+            heroSprite = Sprite.load(this, "drawable.player.run")
 
             program.shaded = programShaded
             program.font = programFont

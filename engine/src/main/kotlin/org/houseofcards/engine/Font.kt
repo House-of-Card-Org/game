@@ -20,11 +20,71 @@ import java.nio.channels.Channels
 import kotlin.math.ceil
 import kotlin.math.sqrt
 
-class Font : AutoCloseable {
+class Font(
+    data: ByteBuffer,
+    fontSize: Int,
+    scale: Float = 1.0f,
+    faceIndex: Long = 0L,
+) : AutoCloseable {
 
     companion object {
         private const val MIN_CP = 0x0000
         private const val MAX_CP = 0xFFFF
+
+        private val layout = layout(Vertex.SIZE_BYTES) {
+            attribute(
+                size = 2,
+                type = GlVertexArray.Type.Float,
+                offset = Vertex.OFFSET_POSITION,
+            )
+            attribute(
+                size = 2,
+                type = GlVertexArray.Type.Float,
+                offset = Vertex.OFFSET_TEXTURE,
+            )
+        }
+
+        fun load(
+            stream: InputStream,
+            fontSize: Int,
+            scale: Float = 1.0f,
+            faceIndex: Long = 0L,
+        ): Font {
+            val channel = Channels.newChannel(stream)
+            requireNotNull(channel)
+
+            val chunk = BufferUtils.createByteBuffer(8192)
+            val bytes = mutableListOf<Byte>()
+
+            while (true) {
+                val read = channel.read(chunk)
+                if (read < 0) break
+                if (read == 0) continue
+                chunk.flip()
+
+                while (chunk.hasRemaining())
+                    bytes.add(chunk.get())
+                chunk.clear()
+            }
+
+            val data = BufferUtils
+                .createByteBuffer(bytes.size)
+                .put(bytes.toByteArray())
+                .flip()
+
+            return Font(
+                data,
+                fontSize,
+                scale,
+                faceIndex,
+            )
+        }
+
+        private fun ByteBuffer.put(vertex: Vertex): ByteBuffer {
+            put(vertex.position)
+            put(vertex.texture)
+            return this
+        }
     }
 
     private data class CharData(
@@ -34,28 +94,34 @@ class Font : AutoCloseable {
         val advance: Vector2f,
     )
 
-    private data class CharVertex(
-        val xy: Vector2f,
-        val uv: Vector2f,
+    private data class Vertex(
+        val position: Vector2f,
+        val texture: Vector2f,
     ) {
         companion object {
             const val SIZE_BYTES = (2 + 2) * Float.SIZE_BYTES
+
+            const val OFFSET_POSITION = 0
+            const val OFFSET_TEXTURE = 2 * Float.SIZE_BYTES
+        }
+
+        fun set(
+            x: Float, y: Float,
+            u: Float, v: Float,
+        ) {
+            position.x = x
+            position.y = y
+            texture.x = u
+            texture.y = v
         }
     }
 
-    private fun ByteBuffer.put(vertex: CharVertex): ByteBuffer {
-        put(vertex.xy)
-        put(vertex.uv)
-        return this
-    }
+    private val texture: GlTexture
 
-    private lateinit var texture: GlTexture
+    private val atlasWidth: Int
+    private val atlasHeight: Int
 
-    private var atlasWidth: Int = 0
-    private var atlasHeight: Int = 0
-
-    private var lineHeight = 0.0f
-    private var lineAdvance = 0.0f
+    private val lineHeight: Float
 
     private val chars = mutableMapOf<Int, CharData>()
     private val cache = mutableMapOf<String, Mesh>()
@@ -65,30 +131,7 @@ class Font : AutoCloseable {
         return chars[cp] ?: error("missing char data for '$str'")
     }
 
-    private val charVertexLayout = layout(
-        CharVertex.SIZE_BYTES,
-        Layout.Attribute(
-            0,
-            2,
-            GlVertexArray.Type.Float,
-            false,
-            0,
-        ),
-        Layout.Attribute(
-            0,
-            2,
-            GlVertexArray.Type.Float,
-            false,
-            2 * Float.SIZE_BYTES,
-        ),
-    )
-
-    fun load(
-        data: ByteBuffer,
-        fontSize: Int,
-        scale: Float = 1.0f,
-        faceIndex: Long = 0L,
-    ) {
+    init {
         val library = MemoryStack.stackPush().use { frame ->
             val libraryReference = frame.mallocPointer(1)
             FT_Init_FreeType(libraryReference)
@@ -136,7 +179,7 @@ class Font : AutoCloseable {
 
         val inv = 1.0f / 64.0f
 
-        texture = texture(GlTexture.Target.Texture2D) {
+        this@Font.texture = texture(GlTexture.Target.Texture2D) {
             storage(
                 1,
                 GlTexture.InternalFormat.R32F,
@@ -208,7 +251,7 @@ class Font : AutoCloseable {
             val x = i * maxBitmapWidth
             val y = j * maxBitmapRows
 
-            texture.subImage(
+            this@Font.texture.subImage(
                 0,
                 x,
                 y,
@@ -223,46 +266,9 @@ class Font : AutoCloseable {
         val metrics = face.size()?.metrics()
 
         lineHeight = (metrics?.height() ?: 0) * inv * scale
-        lineAdvance = (metrics?.max_advance() ?: 0) * inv * scale
 
         FT_Done_Face(face)
         FT_Done_FreeType(library)
-    }
-
-    fun load(
-        stream: InputStream,
-        fontSize: Int,
-        scale: Float = 1.0f,
-        faceIndex: Long = 0,
-    ) {
-        val channel = Channels.newChannel(stream)
-        requireNotNull(channel)
-
-        val chunk = BufferUtils.createByteBuffer(8192)
-        val bytes = mutableListOf<Byte>()
-
-        while (true) {
-            val read = channel.read(chunk)
-            if (read < 0) break
-            if (read == 0) continue
-            chunk.flip()
-
-            while (chunk.hasRemaining())
-                bytes.add(chunk.get())
-            chunk.clear()
-        }
-
-        val data = BufferUtils
-            .createByteBuffer(bytes.size)
-            .put(bytes.toByteArray())
-            .flip()
-
-        return load(
-            data,
-            fontSize,
-            scale,
-            faceIndex,
-        )
     }
 
     fun measure(
@@ -492,7 +498,7 @@ class Font : AutoCloseable {
         }
     }
 
-    fun drawLine(
+    private fun drawLine(
         engine: Engine,
         text: String,
         position: Vector2f,
@@ -504,7 +510,7 @@ class Font : AutoCloseable {
         if (mesh == null) {
             val bounds = measureLineBounds(text)
 
-            val vertices = Array(text.length * 4) { CharVertex(Vector2f(), Vector2f()) }
+            val vertices = Array(text.length * 4) { Vertex(Vector2f(), Vector2f()) }
             val elements = IntArray(text.length * 6)
 
             var i = 0
@@ -524,21 +530,21 @@ class Font : AutoCloseable {
 
                 ++i
 
-                vertices[base + 0] = CharVertex(
-                    Vector2f(left, top),
-                    Vector2f(data.texture.left, data.texture.top),
+                vertices[base + 0].set(
+                    left, top,
+                    data.texture.left, data.texture.top,
                 )
-                vertices[base + 1] = CharVertex(
-                    Vector2f(left, bottom),
-                    Vector2f(data.texture.left, data.texture.bottom),
+                vertices[base + 1].set(
+                    left, bottom,
+                    data.texture.left, data.texture.bottom,
                 )
-                vertices[base + 2] = CharVertex(
-                    Vector2f(right, bottom),
-                    Vector2f(data.texture.right, data.texture.bottom),
+                vertices[base + 2].set(
+                    right, bottom,
+                    data.texture.right, data.texture.bottom,
                 )
-                vertices[base + 3] = CharVertex(
-                    Vector2f(right, top),
-                    Vector2f(data.texture.right, data.texture.top),
+                vertices[base + 3].set(
+                    right, top,
+                    data.texture.right, data.texture.top,
                 )
 
                 elements[elementBase + 0] = base + 0
@@ -551,10 +557,10 @@ class Font : AutoCloseable {
                 offsetX += data.advance.x
             }
 
-            mesh = mesh(charVertexLayout) {
+            mesh = mesh(layout) {
                 vertexBuffer.apply {
                     val data = BufferUtils
-                        .createByteBuffer(vertices.size * CharVertex.SIZE_BYTES)
+                        .createByteBuffer(vertices.size * Vertex.SIZE_BYTES)
                         .apply {
                             for (vertex in vertices)
                                 put(vertex)
@@ -598,7 +604,7 @@ class Font : AutoCloseable {
 
             program.uniform("u_color", color)
 
-            texture.bind(0) {
+            this@Font.texture.bind(0) {
                 mesh.bind { _, mesh ->
                     glDrawElements(
                         GL_TRIANGLES,
@@ -612,7 +618,7 @@ class Font : AutoCloseable {
     }
 
     override fun close() {
-        texture.close()
+        this@Font.texture.close()
         chars.clear()
 
         for ((_, value) in cache)

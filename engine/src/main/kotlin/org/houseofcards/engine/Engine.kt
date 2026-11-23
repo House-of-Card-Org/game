@@ -6,6 +6,8 @@ import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.glfw.GLFWErrorCallback
 import java.io.File
 import kotlin.math.ceil
+import kotlin.reflect.KClass
+import kotlin.reflect.cast
 import kotlin.time.*
 
 class Engine(title: String) : AutoCloseable, Runnable {
@@ -34,19 +36,18 @@ class Engine(title: String) : AutoCloseable, Runnable {
 
     private val slot = (1.0 / 60.0).toDuration(DurationUnit.SECONDS)
 
-    private val prefix = listOf("drawable", "font", "hero", "locale", "music", "object", "shader")
-
     private val resources: Map<String, Resource> =
-        Scanner()
-            .filterNot { it.endsWith(".class") }
-            .filter { prefix.any { p -> it.startsWith(p) } }
-            .associate { it.replace(File.separatorChar, '.') to Resource(it) }
+        Scanner().associate { it.replace(File.separatorChar, '.') to Resource(it) }
+    private val bundle = mutableMapOf<ResourceId<*>, Any>()
 
     val window: Window
 
     var frame: Instant? = null
         private set
     var delta: Duration = Duration.ZERO
+        private set
+
+    var count: Int = 0
         private set
 
     val frequency
@@ -71,6 +72,14 @@ class Engine(title: String) : AutoCloseable, Runnable {
 
     fun resource(name: String): Resource {
         return resources[name] ?: error("missing resource '$name'")
+    }
+
+    operator fun <T : Any> get(id: ResourceId<T>, klass: KClass<out T>): T {
+        return klass.cast(bundle[id])
+    }
+
+    inline operator fun <reified T : Any> get(id: ResourceId<T>): T {
+        return get(id, T::class)
     }
 
     fun onStart(block: Engine.() -> Unit) {
@@ -140,6 +149,8 @@ class Engine(title: String) : AutoCloseable, Runnable {
         for (layer in layers)
             if (layer.active)
                 apply(layer.block)
+
+        count++
 
         window.swapBuffers()
 
