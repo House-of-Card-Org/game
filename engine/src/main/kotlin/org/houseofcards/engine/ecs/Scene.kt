@@ -1112,7 +1112,7 @@ class Scene {
         val clip = clip(layout, parentClip)
         if (clip.isEmpty()) return
 
-        scissor(engine, parentClip)
+        scissor(engine, clip)
 
         if (layout is UiScrollLayout && layout.indicatorVisible) {
             when (val indicator = scrollIndicator(layout)) {

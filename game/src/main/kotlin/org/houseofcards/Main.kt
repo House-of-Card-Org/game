@@ -44,7 +44,7 @@ fun Entity.hero(
     }
     component(::UiSprite) {
         this.sprite = sprite
-        this.frame = { engine -> engine.count / 3 }
+        this.frame = { engine -> engine.count / 4 }
         this.mode = UiSprite.Mode.Fill
     }
 
@@ -75,7 +75,7 @@ fun main() {
     lateinit var titleFont: Font
     lateinit var textFont: Font
 
-    lateinit var heroSprite: Sprite
+    lateinit var heroSprites: Array<Sprite>
 
     val sceneMenu = scene {
         lateinit var entityMain: Entity
@@ -215,7 +215,7 @@ fun main() {
                             hero(
                                 "Hero ${i + 1}",
                                 { titleFont },
-                                { heroSprite },
+                                { heroSprites[i % heroSprites.size] },
                             )
                         }
                     }
@@ -492,7 +492,14 @@ fun main() {
                 .load()
                 .use { textFont = Font.load(it, 64, 0.5f) }
 
-            heroSprite = Sprite.load(this, "drawable.player.run")
+            heroSprites = arrayOf(
+                Sprite.load(this, "drawable.player.idle"),
+                Sprite.load(this, "drawable.player.run"),
+                Sprite.load(this, "drawable.player.roll"),
+                Sprite.load(this, "drawable.player.crouch-walk"),
+                Sprite.load(this, "drawable.player.attack-no-movement"),
+                Sprite.load(this, "drawable.player.attack-combo-no-movement"),
+            )
 
             program.shaded = programShaded
             program.font = programFont
@@ -519,6 +526,9 @@ fun main() {
 
             titleFont.close()
             textFont.close()
+
+            for (sprite in heroSprites)
+                sprite.close()
         }
 
         layer(true) {
