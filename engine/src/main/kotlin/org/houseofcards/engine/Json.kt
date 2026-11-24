@@ -775,6 +775,12 @@ fun valueToJson(value: Any?): JsonNode {
             }
         }
 
+        is Map<*, *> -> jsonObject {
+            for ((key, value) in value) {
+                set(key.toString(), valueToJson(value))
+            }
+        }
+
         else -> when {
             klass.hasAnnotation<JsonSerializable>() -> jsonObject {
                 for (property in klass.memberProperties) {

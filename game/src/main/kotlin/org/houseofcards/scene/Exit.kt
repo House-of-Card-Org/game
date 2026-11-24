@@ -1,17 +1,18 @@
-package org.houseofcards.entity
+package org.houseofcards.scene
 
+import org.houseofcards.SceneContext
 import org.houseofcards.engine.Engine
-import org.houseofcards.engine.Font
 import org.houseofcards.engine.button
 import org.houseofcards.engine.ecs.*
 import org.joml.Vector4f
 
-fun Entity.exit(
-    titleFont: UiValue<Font>,
-    textFont: UiValue<Font>,
+fun Scene.exit(
+    context: SceneContext,
     cancel: (Engine) -> Unit,
     confirm: (Engine) -> Unit,
-) {
+): Entity = entity {
+    this.enable = false
+
     component(::UiRoot)
     component(::UiFlexLayout) {
         this.width = UiDimension.Fill
@@ -51,7 +52,7 @@ fun Entity.exit(
                 component(::UiFlexLayout)
                 component(::UiText) {
                     this.text = { "Exit to Menu" }
-                    this.font = titleFont
+                    this.font = { context.titleFont }
                     this.scale = 2.0f
                 }
             }
@@ -67,7 +68,7 @@ fun Entity.exit(
                     component(::UiFlexLayout)
                     component(::UiText) {
                         this.text = { "Do you really want to exit? All unsaved progress will be lost FOREVER." }
-                        this.font = textFont
+                        this.font = { context.textFont }
                         this.scale = 1.0f
                     }
                 }
@@ -81,11 +82,11 @@ fun Entity.exit(
                 }
 
                 entity {
-                    button({ "Cancel" }, textFont, action = cancel)
+                    button({ "Cancel" }, { context.textFont }, action = cancel)
                 }
 
                 entity {
-                    button({ "Confirm" }, textFont, action = confirm)
+                    button({ "Confirm" }, { context.textFont }, action = confirm)
                 }
             }
         }

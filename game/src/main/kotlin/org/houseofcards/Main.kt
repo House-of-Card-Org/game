@@ -7,7 +7,6 @@ import org.houseofcards.engine.ecs.scene
 import org.houseofcards.engine.gl.GlProgram
 import org.houseofcards.engine.gl.GlShader
 import org.houseofcards.engine.gl.program
-import org.houseofcards.entity.exit
 import org.houseofcards.scene.*
 import org.joml.Matrix4f
 import org.joml.Vector4f
@@ -18,6 +17,9 @@ import org.lwjgl.opengl.GL11.*
 import org.lwjgl.opengl.GL45.*
 import org.lwjgl.opengl.GLUtil
 import org.lwjgl.system.MemoryUtil.NULL
+import java.io.File
+import java.io.FileInputStream
+import java.io.FileOutputStream
 import javax.imageio.ImageIO
 import kotlin.time.DurationUnit
 
@@ -60,6 +62,86 @@ fun createCursor(engine: Engine, name: String): Long {
     )
 }
 
+@JsonSerializable
+class HeroState(
+    @all:JsonProperty
+    var experience: Int = 0,
+)
+
+@JsonSerializable
+class CardState(
+    @all:JsonProperty
+    var correct: Int = 0,
+)
+
+@JsonSerializable
+class MetaState(
+    @all:JsonProperty
+    val hero: MutableMap<String, HeroState> = mutableMapOf(),
+    @all:JsonProperty
+    val card: MutableMap<String, CardState> = mutableMapOf(),
+)
+
+class PlayerRunState(
+    var health: Float = 1.0f,
+    val stash: MutableSet<String> = mutableSetOf(),
+    var experience: Int = 0,
+)
+
+class RunState(
+    var rounds: Int = 0,
+    val player: PlayerRunState = PlayerRunState(),
+)
+
+class PlayerRoundState(
+    val deck: MutableSet<String> = mutableSetOf(),
+)
+
+class EnemyRoundState(
+    var health: Float = 1.0f,
+    val deck: MutableSet<String> = mutableSetOf(),
+)
+
+class RoundState(
+    val player: PlayerRoundState = PlayerRoundState(),
+    val enemy: EnemyRoundState = EnemyRoundState(),
+)
+
+@JsonSerializable
+class ApplicationState(
+    @all:JsonProperty
+    val meta: MetaState = MetaState(),
+
+    val run: RunState? = null,
+    val round: RoundState? = null,
+) {
+    companion object {
+        fun load(): ApplicationState {
+            if (!File("state.json").exists())
+                return ApplicationState()
+            val text = FileInputStream("state.json").use {
+                it.bufferedReader().readText()
+            }
+            val json = parseJson(text)
+            return json.fromJson()
+        }
+
+        fun store(state: ApplicationState) {
+            val json = state.toJson()
+            val text = json.toJson()
+            FileOutputStream("state.json").use {
+                val writer = it.bufferedWriter()
+                writer.write(text)
+                writer.flush()
+            }
+        }
+    }
+
+    fun store() {
+        store(this)
+    }
+}
+
 fun main() {
     SteamAPI.loadLibraries(SteamLibraryLoaderLwjgl3())
 
@@ -74,6 +156,8 @@ fun main() {
         }
     }
 
+    val state = ApplicationState.load()
+
     val context = SceneContext()
     val sceneMenu = scene {
         context.entry = entry(context)
@@ -82,21 +166,16 @@ fun main() {
         context.settings = settings(context)
         context.credits = credits(context)
 
-        context.exit = entity {
-            this.enable = false
-
-            exit(
-                { context.titleFont },
-                { context.textFont },
-                {
-                    context.exit.enable = false
-                },
-                {
-                    context.exit.enable = false
-                    context.active = context.entry
-                },
-            )
-        }
+        context.exit = exit(
+            context,
+            {
+                context.exit.enable = false
+            },
+            {
+                context.exit.enable = false
+                context.active = context.entry
+            },
+        )
 
         context.active = context.entry
     }
@@ -333,4 +412,6 @@ fun main() {
     }
 
     engine.use(Engine::run)
+
+    state.store()
 }
