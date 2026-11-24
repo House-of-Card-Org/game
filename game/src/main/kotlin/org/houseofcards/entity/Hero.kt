@@ -6,6 +6,8 @@ import org.houseofcards.engine.ecs.*
 import org.joml.Vector4f
 
 fun Entity.hero(
+    self: Entity,
+    next: UiValue<Entity>,
     text: String,
     font: UiValue<Font>,
     sprite: UiValue<Sprite>,
@@ -19,7 +21,12 @@ fun Entity.hero(
         this.justify = UiAlign.Center
     }
     val button = component(::UiButton) {
-        this.action = { println("select $text") }
+        this.action = { engine ->
+            println("select $text")
+
+            next(engine).enable = true
+            self.enable = false
+        }
     }
 
     component(::UiPanel) {

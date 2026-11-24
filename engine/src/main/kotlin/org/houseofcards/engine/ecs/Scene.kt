@@ -309,12 +309,22 @@ class Scene {
 
         val layout = component<UiLayout>(id) ?: return
 
+        val minX = resolveMinimum(layout.minWidth, available.x)
+        val minY = resolveMinimum(layout.minHeight, available.y)
+
+        val maxX = resolveMaximum(layout.maxWidth, available.x)
+        val maxY = resolveMaximum(layout.maxHeight, available.y)
+
         val innerAvailable = Vector2f(
-            (available.x - layout.padding.horizontal).coerceAtLeast(0.0f),
-            (available.y - layout.padding.vertical).coerceAtLeast(0.0f),
+            (available.x - layout.padding.horizontal)
+                .coerceAtLeast(minX)
+                .coerceAtMost(maxX),
+            (available.y - layout.padding.vertical)
+                .coerceAtLeast(minY)
+                .coerceAtMost(maxY),
         )
 
-        val available = when (layout) {
+        val contentAvailable = when (layout) {
             is UiScrollLayout -> when (layout.direction) {
                 UiDirection.Horizontal -> Vector2f(Float.POSITIVE_INFINITY, innerAvailable.y)
                 UiDirection.Vertical -> Vector2f(innerAvailable.x, Float.POSITIVE_INFINITY)
@@ -327,15 +337,15 @@ class Scene {
             engine,
             components(id),
             UiConstraints(
-                maxWidth = available.x,
-                maxHeight = available.y,
+                maxWidth = contentAvailable.x,
+                maxHeight = contentAvailable.y,
             ),
         )
 
         for (entity in children(id)) {
             measure(
                 engine,
-                available,
+                contentAvailable,
                 entity,
             )
         }
@@ -363,17 +373,11 @@ class Scene {
                 layouts,
                 layout.columns,
                 layout.gap,
-                available,
+                contentAvailable,
             )
 
             is UiScrollLayout -> measureScroll(layouts)
         }
-
-        val minX = resolveMinimum(layout.minWidth, available.x)
-        val minY = resolveMinimum(layout.minHeight, available.y)
-
-        val maxX = resolveMaximum(layout.maxWidth, available.x)
-        val maxY = resolveMaximum(layout.maxHeight, available.y)
 
         layout.desiredSize.set(
             (maxOf(content.x, bounds.x) + layout.padding.horizontal)

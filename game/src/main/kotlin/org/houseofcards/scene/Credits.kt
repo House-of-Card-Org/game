@@ -1,8 +1,8 @@
 package org.houseofcards.scene
 
 import org.houseofcards.SceneContext
-import org.houseofcards.engine.button
 import org.houseofcards.engine.ecs.*
+import org.houseofcards.entity.header
 import org.joml.Vector4f
 
 fun Scene.credits(context: SceneContext): Entity = entity {
@@ -22,37 +22,13 @@ fun Scene.credits(context: SceneContext): Entity = entity {
     }
 
     entity {
-        component(::UiFlexLayout) {
-            this.width = UiDimension.Fill
-            this.direction = UiDirection.Horizontal
-            this.align = UiAlign.Center
-            this.justify = UiAlign.SpaceBetween
-        }
-
-        entity {
-            component(::UiFlexLayout)
-            component(::UiText) {
-                this.text = { "Credits" }
-                this.font = { context.titleFont }
-                this.scale = 2.0f
-            }
-        }
-
-        entity {
-            button({ "Back" }, { context.textFont }) {
-                context.entry.enable = true
-                self.enable = false
-            }
-        }
-    }
-
-    entity {
-        component(::UiFlexLayout)
-        component(::UiText) {
-            this.text = { engine -> "FPS: ${engine.frequency}" }
-            this.font = { context.textFont }
-            this.scale = 0.5f
-        }
+        header(
+            self,
+            context.entry,
+            { "Credits" },
+            { context.titleFont },
+            { context.textFont },
+        )
     }
 
     entity {
@@ -66,10 +42,18 @@ fun Scene.credits(context: SceneContext): Entity = entity {
             component(::UiFlexLayout) {
                 this.width = UiDimension.Fill
                 this.height = UiDimension.Fill
+                this.justify = UiAlign.Center
             }
-            component(::UiText) {
-                this.text = {
-                    """
+
+            entity {
+                component(::UiFlexLayout) {
+                    this.width = UiDimension.Fill
+                    this.height = UiDimension.Fill
+                    this.maxWidth = UiDimension.Fixed(800.0f)
+                }
+                component(::UiText) {
+                    this.text = {
+                        """
                              Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet. Lorem ipsum dolor sit amet, consetetur sadipscing elitr, sed diam nonumy eirmod tempor invidunt ut labore et dolore magna aliquyam erat, sed diam voluptua. At vero eos et accusam et justo duo dolores et ea rebum. Stet clita kasd gubergren, no sea takimata sanctus est Lorem ipsum dolor sit amet.
                              
                              Duis autem vel eum iriure dolor in hendrerit in vulputate velit esse molestie consequat, vel illum dolore eu feugiat nulla facilisis at vero eros et accumsan et iusto odio dignissim qui blandit praesent luptatum zzril delenit augue duis dolore te feugait nulla facilisi. Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna aliquam erat volutpat.
@@ -78,8 +62,9 @@ fun Scene.credits(context: SceneContext): Entity = entity {
                              
                              Nam liber tempor cum soluta nobis eleifend option congue nihil imperdiet doming id quod mazim placerat facer possim assum. Lorem ipsum dolor sit amet, consectetuer adipiscing elit, sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna aliquam erat volutpat. Ut wisi enim ad minim veniam, quis nostrud exerci tation ullamcorper suscipit lobortis nisl ut aliquip ex ea commodo consequat.
                          """.trimIndent()
+                    }
+                    this.font = { context.textFont }
                 }
-                this.font = { context.textFont }
             }
         }
     }

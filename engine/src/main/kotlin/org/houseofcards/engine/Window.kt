@@ -469,8 +469,12 @@ class Window : AutoCloseable {
         glfwSetCursor(window, cursor)
     }
 
+    fun setCursor(shape: Int, cursor: Long) {
+        cursors[shape] = cursor
+    }
+
     override fun close() {
-        for ((_, cursor) in cursors)
+        for (cursor in cursors.values.toSet())
             glfwDestroyCursor(cursor)
         cursors.clear()
 

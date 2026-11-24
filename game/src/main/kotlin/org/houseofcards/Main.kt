@@ -7,18 +7,57 @@ import org.houseofcards.engine.ecs.scene
 import org.houseofcards.engine.gl.GlProgram
 import org.houseofcards.engine.gl.GlShader
 import org.houseofcards.engine.gl.program
-import org.houseofcards.scene.credits
-import org.houseofcards.scene.entry
-import org.houseofcards.scene.newGame
-import org.houseofcards.scene.settings
+import org.houseofcards.scene.*
 import org.joml.Matrix4f
 import org.joml.Vector4f
-import org.lwjgl.glfw.GLFW
+import org.lwjgl.BufferUtils
+import org.lwjgl.glfw.GLFW.*
+import org.lwjgl.glfw.GLFWImage
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.opengl.GL45.*
 import org.lwjgl.opengl.GLUtil
 import org.lwjgl.system.MemoryUtil.NULL
+import javax.imageio.ImageIO
 import kotlin.time.DurationUnit
+
+fun createCursor(engine: Engine, name: String): Long {
+    val div = 20
+
+    val image = engine.resource(name)
+        .load()
+        .use { ImageIO.read(it) }
+
+    val width = image.width / div
+    val height = image.height / div
+
+    val buffer = BufferUtils
+        .createByteBuffer(width * height * 4)
+
+    for (y in 0 until image.height step div) {
+        for (x in 0 until image.width step div) {
+            val rgb = image.getRGB(x, y)
+            buffer
+                .put(0xFF.toByte())
+                .put(0xFF.toByte())
+                .put(0xFF.toByte())
+                .put(((rgb shr 0x18) and 0xFF).toByte())
+        }
+    }
+
+    buffer.flip()
+
+    return glfwCreateCursor(
+        GLFWImage
+            .create()
+            .set(
+                width,
+                height,
+                buffer,
+            ),
+        width / 2,
+        height / 2,
+    )
+}
 
 fun main() {
     SteamAPI.loadLibraries(SteamLibraryLoaderLwjgl3())
@@ -38,6 +77,7 @@ fun main() {
     val sceneMenu = scene {
         context.entry = entry(context)
         context.newGame = newGame(context)
+        context.initialCards = initialCards(context)
         context.settings = settings(context)
         context.credits = credits(context)
     }
@@ -66,14 +106,22 @@ fun main() {
 
             window.show()
 
+            val cursor10 = createCursor(this, "drawable.cursor10.png")
+            val cursor11 = createCursor(this, "drawable.cursor11.png")
+            val cursor12 = createCursor(this, "drawable.cursor12.png")
+
+            window.setCursor(GLFW_ARROW_CURSOR, cursor10)
+            window.setCursor(GLFW_POINTING_HAND_CURSOR, cursor11)
+            window.setCursor(GLFW_RESIZE_ALL_CURSOR, cursor12)
+
             window.onPointer { location, delta, button, action ->
                 val scrolling = sceneMenu.scroll(this, location, delta)
                 val interacting = sceneMenu.interact(this, location, button, action)
 
                 when {
-                    interacting -> window.setCursor(GLFW.GLFW_POINTING_HAND_CURSOR)
-                    scrolling -> window.setCursor(GLFW.GLFW_RESIZE_ALL_CURSOR)
-                    else -> window.setCursor(GLFW.GLFW_ARROW_CURSOR)
+                    interacting -> window.setCursor(GLFW_POINTING_HAND_CURSOR)
+                    scrolling -> window.setCursor(GLFW_RESIZE_ALL_CURSOR)
+                    else -> window.setCursor(GLFW_ARROW_CURSOR)
                 }
             }
 

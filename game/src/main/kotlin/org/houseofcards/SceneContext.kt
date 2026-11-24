@@ -12,6 +12,7 @@ class SceneContext {
 
     lateinit var entry: Entity
     lateinit var newGame: Entity
+    lateinit var initialCards: Entity
     lateinit var settings: Entity
     lateinit var credits: Entity
 }

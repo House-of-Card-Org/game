@@ -1,8 +1,8 @@
 package org.houseofcards.scene
 
 import org.houseofcards.SceneContext
-import org.houseofcards.engine.button
 import org.houseofcards.engine.ecs.*
+import org.houseofcards.entity.header
 import org.houseofcards.entity.hero
 import org.joml.Vector4f
 
@@ -23,37 +23,13 @@ fun Scene.newGame(context: SceneContext): Entity = entity {
     }
 
     entity {
-        component(::UiFlexLayout) {
-            this.width = UiDimension.Fill
-            this.direction = UiDirection.Horizontal
-            this.align = UiAlign.Center
-            this.justify = UiAlign.SpaceBetween
-        }
-
-        entity {
-            component(::UiFlexLayout)
-            component(::UiText) {
-                this.text = { "Select your Hero" }
-                this.font = { context.titleFont }
-                this.scale = 2.0f
-            }
-        }
-
-        entity {
-            button({ "Back" }, { context.textFont }) {
-                context.entry.enable = true
-                self.enable = false
-            }
-        }
-    }
-
-    entity {
-        component(::UiFlexLayout)
-        component(::UiText) {
-            this.text = { engine -> "FPS: ${engine.frequency}" }
-            this.font = { context.textFont }
-            this.scale = 0.5f
-        }
+        header(
+            self,
+            context.entry,
+            { "Select your Hero" },
+            { context.titleFont },
+            { context.textFont },
+        )
     }
 
     entity {
@@ -74,6 +50,8 @@ fun Scene.newGame(context: SceneContext): Entity = entity {
             for (i in 0 until 24) {
                 entity {
                     hero(
+                        self,
+                        { context.initialCards },
                         "Hero ${i + 1}",
                         { context.titleFont },
                         { context.sprites[i % context.sprites.size] },
