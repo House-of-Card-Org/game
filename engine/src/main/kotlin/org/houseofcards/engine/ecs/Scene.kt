@@ -139,6 +139,10 @@ private enum class Interaction {
     Strong,
 }
 
+// TODO: refactor layout system out of scene
+// TODO: refactor scene into immutable storage and builder
+// TODO: use state struct for interaction and drawing
+
 class Scene {
 
     private var id = 0
