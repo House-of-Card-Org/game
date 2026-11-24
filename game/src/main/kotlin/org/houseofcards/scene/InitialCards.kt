@@ -1,13 +1,12 @@
 package org.houseofcards.scene
 
 import org.houseofcards.SceneContext
+import org.houseofcards.engine.button
 import org.houseofcards.engine.ecs.*
-import org.houseofcards.entity.header
 import org.joml.Vector4f
 
 fun Scene.initialCards(context: SceneContext): Entity = entity {
-    val self = this
-    self.enable = false
+    this.enable = false
 
     component(::UiRoot)
     component(::UiFlexLayout) {
@@ -22,13 +21,27 @@ fun Scene.initialCards(context: SceneContext): Entity = entity {
     }
 
     entity {
-        header(
-            self,
-            context.newGame,
-            { "Your initial Cards" },
-            { context.titleFont },
-            { context.textFont },
-        )
+        component(::UiFlexLayout) {
+            this.width = UiDimension.Fill
+            this.direction = UiDirection.Horizontal
+            this.align = UiAlign.Center
+            this.justify = UiAlign.SpaceBetween
+        }
+
+        entity {
+            component(::UiFlexLayout)
+            component(::UiText) {
+                this.text = { "Your initial Cards" }
+                this.font = { context.titleFont }
+                this.scale = 2.0f
+            }
+        }
+
+        entity {
+            button({ "Back" }, { context.textFont }) {
+                context.exit.enable = true
+            }
+        }
     }
 
     entity {

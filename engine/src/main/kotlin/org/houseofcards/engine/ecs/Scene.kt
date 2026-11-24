@@ -133,6 +133,12 @@ private data class UiScrollIndicator(
     }
 }
 
+private enum class Interaction {
+    None,
+    Weak,
+    Strong,
+}
+
 class Scene {
 
     private var id = 0
@@ -232,16 +238,19 @@ class Scene {
         val roots = with(UiRoot::class)
 
         for (id in roots.asReversed()) {
-            if (
-                interact(
-                    engine,
-                    clip,
-                    location,
-                    button,
-                    action,
-                    id,
-                )
-            ) return true
+            val interaction = interact(
+                engine,
+                clip,
+                location,
+                button,
+                action,
+                id,
+            )
+            return when (interaction) {
+                Interaction.None -> continue
+                Interaction.Weak -> false
+                Interaction.Strong -> true
+            }
         }
 
         return false
@@ -257,14 +266,17 @@ class Scene {
         val roots = with(UiRoot::class)
 
         for (id in roots.asReversed()) {
-            if (
-                scroll(
-                    clip,
-                    location,
-                    delta,
-                    id,
-                )
-            ) return true
+            val interaction = scroll(
+                clip,
+                location,
+                delta,
+                id,
+            )
+            return when (interaction) {
+                Interaction.None -> continue
+                Interaction.Weak -> false
+                Interaction.Strong -> true
+            }
         }
 
         return false
@@ -1029,10 +1041,10 @@ class Scene {
         button: Int,
         action: Int,
         id: EntityId,
-    ): Boolean {
-        if (!enable(id)) return false
+    ): Interaction {
+        if (!enable(id)) return Interaction.None
 
-        val layout = component<UiLayout>(id) ?: return false
+        val layout = component<UiLayout>(id) ?: return Interaction.None
 
         val clip = clip(layout, parentClip)
 
@@ -1045,22 +1057,29 @@ class Scene {
                     button,
                     action,
                     id,
-                )
-            ) return true
+                ) == Interaction.Strong
+            ) return Interaction.Strong
         }
 
-        val component = component<UiButton>(id) ?: return false
+        val touching = parentClip.contains(location) && touching(layout, location)
+
+        val component = component<UiButton>(id)
+            ?: return if (touching && component<UiDrawable>(id) != null)
+                Interaction.Weak
+            else Interaction.None
 
         val pre = component.pressed
 
-        component.hovered = parentClip.contains(location) && touching(layout, location)
+        component.hovered = touching
         component.pressed = component.hovered && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && action != GLFW.GLFW_RELEASE
 
         if (!pre && component.pressed && component.enabled) {
             component.action(engine)
         }
 
-        return component.hovered
+        return if (touching)
+            Interaction.Strong
+        else Interaction.None
     }
 
     private fun scroll(
@@ -1068,10 +1087,12 @@ class Scene {
         location: Vector2f,
         delta: Vector2f,
         id: EntityId,
-    ): Boolean {
-        if (!enable(id)) return false
+    ): Interaction {
+        if (!enable(id))
+            return Interaction.None
 
-        val layout = component<UiLayout>(id) ?: return false
+        val layout = component<UiLayout>(id)
+            ?: return Interaction.None
 
         val clip = clip(layout, parentClip)
 
@@ -1082,13 +1103,19 @@ class Scene {
                     location,
                     delta,
                     id,
-                )
-            ) return true
+                ) == Interaction.Strong
+            ) return Interaction.Strong
         }
 
-        if (layout !is UiScrollLayout) return false
+        val touching = parentClip.contains(location) && touching(layout, location)
 
-        if (!parentClip.contains(location) || !touching(layout, location)) return false
+        if (layout !is UiScrollLayout)
+            return if (touching && component<UiDrawable>(id) != null)
+                Interaction.Weak
+            else Interaction.None
+
+        if (!touching)
+            return Interaction.None
 
         val value = when (layout.direction) {
             UiDirection.Horizontal -> delta.x
@@ -1099,7 +1126,7 @@ class Scene {
 
         layout.scroll = (layout.scroll - value * speed).coerceIn(0.0f, layout.maxScroll)
 
-        return true
+        return Interaction.Strong
     }
 
     private fun draw(

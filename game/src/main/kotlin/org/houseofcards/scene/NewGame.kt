@@ -7,8 +7,7 @@ import org.houseofcards.entity.hero
 import org.joml.Vector4f
 
 fun Scene.newGame(context: SceneContext): Entity = entity {
-    val self = this
-    self.enable = false
+    this.enable = false
 
     component(::UiRoot)
     component(::UiFlexLayout) {
@@ -24,8 +23,8 @@ fun Scene.newGame(context: SceneContext): Entity = entity {
 
     entity {
         header(
-            self,
-            context.entry,
+            context,
+            { context.entry },
             { "Select your Hero" },
             { context.titleFont },
             { context.textFont },
@@ -50,7 +49,7 @@ fun Scene.newGame(context: SceneContext): Entity = entity {
             for (i in 0 until 24) {
                 entity {
                     hero(
-                        self,
+                        context,
                         { context.initialCards },
                         "Hero ${i + 1}",
                         { context.titleFont },

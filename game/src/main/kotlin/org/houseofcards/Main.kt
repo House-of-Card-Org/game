@@ -7,6 +7,7 @@ import org.houseofcards.engine.ecs.scene
 import org.houseofcards.engine.gl.GlProgram
 import org.houseofcards.engine.gl.GlShader
 import org.houseofcards.engine.gl.program
+import org.houseofcards.entity.exit
 import org.houseofcards.scene.*
 import org.joml.Matrix4f
 import org.joml.Vector4f
@@ -80,6 +81,24 @@ fun main() {
         context.initialCards = initialCards(context)
         context.settings = settings(context)
         context.credits = credits(context)
+
+        context.exit = entity {
+            this.enable = false
+
+            exit(
+                { context.titleFont },
+                { context.textFont },
+                {
+                    context.exit.enable = false
+                },
+                {
+                    context.exit.enable = false
+                    context.active = context.entry
+                },
+            )
+        }
+
+        context.active = context.entry
     }
 
     val engine = engine("House of Cards") {

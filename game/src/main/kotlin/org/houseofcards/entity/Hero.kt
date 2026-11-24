@@ -1,12 +1,13 @@
 package org.houseofcards.entity
 
+import org.houseofcards.SceneContext
 import org.houseofcards.engine.Font
 import org.houseofcards.engine.Sprite
 import org.houseofcards.engine.ecs.*
 import org.joml.Vector4f
 
 fun Entity.hero(
-    self: Entity,
+    context: SceneContext,
     next: UiValue<Entity>,
     text: String,
     font: UiValue<Font>,
@@ -24,8 +25,7 @@ fun Entity.hero(
         this.action = { engine ->
             println("select $text")
 
-            next(engine).enable = true
-            self.enable = false
+            context.active = next(engine)
         }
     }
 

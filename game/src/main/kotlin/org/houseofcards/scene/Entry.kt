@@ -6,7 +6,7 @@ import org.houseofcards.engine.ecs.*
 import org.joml.Vector4f
 
 fun Scene.entry(context: SceneContext): Entity = entity {
-    val self = this
+    this.enable = false
 
     component(::UiRoot)
     component(::UiFlexLayout) {
@@ -44,22 +44,19 @@ fun Scene.entry(context: SceneContext): Entity = entity {
 
     entity {
         button({ "New Game" }, { context.textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) {
-            self.enable = false
-            context.newGame.enable = true
+            context.active = context.newGame
         }
     }
 
     entity {
         button({ "Settings" }, { context.textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) {
-            self.enable = false
-            context.settings.enable = true
+            context.active = context.settings
         }
     }
 
     entity {
         button({ "Credits" }, { context.textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) {
-            self.enable = false
-            context.credits.enable = true
+            context.active = context.credits
         }
     }
 

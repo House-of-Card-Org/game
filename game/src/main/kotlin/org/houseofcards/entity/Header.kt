@@ -1,12 +1,13 @@
 package org.houseofcards.entity
 
+import org.houseofcards.SceneContext
 import org.houseofcards.engine.Font
 import org.houseofcards.engine.button
 import org.houseofcards.engine.ecs.*
 
 fun Entity.header(
-    self: Entity,
-    prev: Entity,
+    context: SceneContext,
+    prev: UiValue<Entity>,
     label: UiValue<String>,
     titleFont: UiValue<Font>,
     textFont: UiValue<Font>,
@@ -28,9 +29,8 @@ fun Entity.header(
     }
 
     entity {
-        button({ "Back" }, textFont) {
-            prev.enable = true
-            self.enable = false
+        button({ "Back" }, textFont) { engine ->
+            context.active = prev(engine)
         }
     }
 }

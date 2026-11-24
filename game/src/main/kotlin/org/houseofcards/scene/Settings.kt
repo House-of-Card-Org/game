@@ -6,8 +6,7 @@ import org.houseofcards.entity.header
 import org.joml.Vector4f
 
 fun Scene.settings(context: SceneContext): Entity = entity {
-    val self = this
-    self.enable = false
+    this.enable = false
 
     component(::UiRoot)
     component(::UiFlexLayout) {
@@ -23,8 +22,8 @@ fun Scene.settings(context: SceneContext): Entity = entity {
 
     entity {
         header(
-            self,
-            context.entry,
+            context,
+            { context.entry },
             { "Settings" },
             { context.titleFont },
             { context.textFont },
