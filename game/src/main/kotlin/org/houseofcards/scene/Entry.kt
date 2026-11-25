@@ -1,11 +1,12 @@
 package org.houseofcards.scene
 
 import org.houseofcards.SceneContext
+import org.houseofcards.engine.Engine
 import org.houseofcards.engine.button
 import org.houseofcards.engine.ecs.*
 import org.joml.Vector4f
 
-fun Scene.entry(context: SceneContext): Entity = entity {
+fun SceneBuilder.entry(context: SceneContext): EntityId = entity {
     this.enable = false
 
     component(::UiRoot)
@@ -36,7 +37,11 @@ fun Scene.entry(context: SceneContext): Entity = entity {
             this.padding = UiInset(bottom = 40.0f)
         }
         component(::UiText) {
-            this.text = { engine -> "FPS: ${engine.frequency}" }
+            this.text = {
+                val engine = contextOf<Engine>()
+
+                "FPS: ${engine.frequency}"
+            }
             this.font = { context.textFont }
             this.scale = 0.5f
         }
@@ -44,24 +49,26 @@ fun Scene.entry(context: SceneContext): Entity = entity {
 
     entity {
         button({ "New Game" }, { context.textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) {
-            context.active = context.newGame
+            context.active(context.newGame)
         }
     }
 
     entity {
         button({ "Settings" }, { context.textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) {
-            context.active = context.settings
+            context.active(context.settings)
         }
     }
 
     entity {
         button({ "Credits" }, { context.textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) {
-            context.active = context.credits
+            context.active(context.credits)
         }
     }
 
     entity {
-        button({ "Exit Game" }, { context.textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) { engine ->
+        button({ "Exit Game" }, { context.textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) {
+            val engine = contextOf<Engine>()
+
             engine.interrupt()
         }
     }

@@ -14,7 +14,6 @@ class UiScrollLayout(override val entity: EntityId) : UiLayout {
     override var padding: UiInset = UiInset()
 
     var direction: UiDirection = UiDirection.Horizontal
-    var scroll: Float = 0.0f
 
     var indicatorVisible = true
     var indicatorSize = 20.0f
@@ -22,15 +21,31 @@ class UiScrollLayout(override val entity: EntityId) : UiLayout {
     val indicatorColor = Vector4f(0.3f, 0.3f, 0.3f, 0.8f)
     val indicatorBackground = Vector4f(0.1f, 0.1f, 0.1f, 0.3f)
 
-    override val desiredSize: Vector2f = Vector2f()
-    override val position: Vector2f = Vector2f()
-    override val size: Vector2f = Vector2f()
+    override val desiredSize = listOf(this, "desiredSize")
+    override val position = listOf(this, "position")
+    override val size = listOf(this, "size")
 
-    val contentSize: Vector2f = Vector2f()
+    val contentSize = listOf(this, "contentSize")
+    val scroll = listOf(this, "scroll")
 
-    val maxScroll
-        get() = when (direction) {
-            UiDirection.Horizontal -> (contentSize.x - size.x).coerceAtLeast(0.0f)
-            UiDirection.Vertical -> (contentSize.y - size.y).coerceAtLeast(0.0f)
-        }
+    context(state: SceneState)
+    fun getContentSize(): Vector2f {
+        return state[contentSize, ::Vector2f]
+    }
+
+    context(state: SceneState)
+    fun getScroll(): Float {
+        return state[scroll, { 0.0f }]
+    }
+
+    context(state: SceneState)
+    fun setScroll(value: Float) {
+        state[scroll] = value
+    }
+
+    context(state: SceneState)
+    fun getMaxScroll(): Float = when (direction) {
+        UiDirection.Horizontal -> (getContentSize().x - getSize().x).coerceAtLeast(0.0f)
+        UiDirection.Vertical -> (getContentSize().y - getSize().y).coerceAtLeast(0.0f)
+    }
 }

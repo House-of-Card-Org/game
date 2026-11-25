@@ -46,12 +46,12 @@ fun ByteBuffer.put(value: Vector4ic): ByteBuffer {
     return this
 }
 
-fun Entity.button(
+fun SceneBuilder.EntityBuilder.button(
     text: UiValue<String>,
     font: UiValue<Font>,
     scale: Float = 1.0f,
     layout: UiFlexLayout.() -> Unit = {},
-    action: (Engine) -> Unit = {},
+    action: UiValue<Unit> = {},
 ) {
     component(::UiFlexLayout) {
         this.padding = UiInset(20.0f)
@@ -65,8 +65,8 @@ fun Entity.button(
     component(::UiPanel) {
         this.background = {
             when {
-                button.pressed -> Vector4f(0.3f)
-                button.hovered -> Vector4f(0.5f)
+                button.getPressed() -> Vector4f(0.3f)
+                button.getHovered() -> Vector4f(0.5f)
                 else -> Vector4f(0.2f)
             }
         }

@@ -1,14 +1,15 @@
 package org.houseofcards.entity
 
 import org.houseofcards.SceneContext
+import org.houseofcards.engine.Engine
 import org.houseofcards.engine.Font
 import org.houseofcards.engine.Sprite
 import org.houseofcards.engine.ecs.*
 import org.joml.Vector4f
 
-fun Entity.hero(
+fun SceneBuilder.EntityBuilder.hero(
     context: SceneContext,
-    next: UiValue<Entity>,
+    next: UiValue<EntityId>,
     text: String,
     font: UiValue<Font>,
     sprite: UiValue<Sprite>,
@@ -22,25 +23,29 @@ fun Entity.hero(
         this.justify = UiAlign.Center
     }
     val button = component(::UiButton) {
-        this.action = { engine ->
+        this.action = {
             println("select $text")
 
-            context.active = next(engine)
+            context.active(next())
         }
     }
 
     component(::UiPanel) {
         this.background = {
             when {
-                button.pressed -> Vector4f(0.3f)
-                button.hovered -> Vector4f(0.5f)
+                button.getPressed() -> Vector4f(0.3f)
+                button.getHovered() -> Vector4f(0.5f)
                 else -> Vector4f(0.2f)
             }
         }
     }
     component(::UiSprite) {
         this.sprite = sprite
-        this.frame = { engine -> engine.count / 4 }
+        this.frame = {
+            val engine = contextOf<Engine>()
+
+            engine.count / 4
+        }
         this.mode = UiSprite.Mode.Fit
         this.align = UiSprite.Axis(
             UiSprite.Align.Center,

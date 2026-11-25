@@ -29,11 +29,15 @@ class UiSprite(override val entity: EntityId) : UiDrawable {
     var mode: Mode = Mode.Fit
     var align: Axis = Axis(Align.Center, Align.Center)
 
-    override fun measure(
+    context(
         engine: Engine,
+        data: SceneData,
+        state: SceneState,
+    )
+    override fun measure(
         constraints: UiConstraints,
     ): UiMeasureResult {
-        val sprite = sprite(engine)
+        val sprite = sprite()
 
         return UiMeasureResult(
             (scale * sprite.frameWidth)
@@ -45,14 +49,18 @@ class UiSprite(override val entity: EntityId) : UiDrawable {
         )
     }
 
-    override fun draw(
+    context(
         engine: Engine,
+        data: SceneData,
+        state: SceneState,
+    )
+    override fun draw(
         position: Vector2f,
         size: Vector2f,
         padding: UiInset,
     ) {
-        val sprite = sprite(engine)
-        val frame = frame(engine)
+        val sprite = sprite()
+        val frame = frame()
 
         val aspect = sprite.frameWidth.toFloat() / sprite.frameHeight.toFloat()
         val target = size.x / size.y

@@ -4,7 +4,7 @@ import org.houseofcards.engine.gl.GlVertexArray
 import org.houseofcards.engine.gl.buffer
 import org.houseofcards.engine.gl.vertexArray
 
-class Mesh(layout: Layout) : AutoCloseable {
+class Mesh(layout: VertexLayout) : AutoCloseable {
 
     val vertexBuffer = buffer {}
     val elementBuffer = buffer {}
@@ -35,10 +35,10 @@ class Mesh(layout: Layout) : AutoCloseable {
     }
 }
 
-fun mesh(layout: Layout, block: Mesh.() -> Unit): Mesh {
+fun mesh(layout: VertexLayout, block: Mesh.() -> Unit): Mesh {
     return Mesh(layout).apply(block)
 }
 
-fun mesh(stride: Int, vararg attributes: Layout.Attribute, block: Mesh.() -> Unit): Mesh {
+fun mesh(stride: Int, vararg attributes: VertexLayout.Attribute, block: Mesh.() -> Unit): Mesh {
     return Mesh(layout(stride, *attributes)).apply(block)
 }

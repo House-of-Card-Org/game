@@ -3,6 +3,8 @@ package org.houseofcards
 import com.codedisaster.steamworks.SteamAPI
 import com.codedisaster.steamworks.SteamLibraryLoaderLwjgl3
 import org.houseofcards.engine.*
+import org.houseofcards.engine.ecs.Layout
+import org.houseofcards.engine.ecs.SceneState
 import org.houseofcards.engine.ecs.scene
 import org.houseofcards.engine.gl.GlProgram
 import org.houseofcards.engine.gl.GlShader
@@ -156,10 +158,10 @@ fun main() {
         }
     }
 
-    val state = ApplicationState.load()
+    val applicationState = ApplicationState.load()
 
     val context = SceneContext()
-    val sceneMenu = scene {
+    context.data = scene {
         context.entry = entry(context)
         context.newGame = newGame(context)
         context.initialCards = initialCards(context)
@@ -169,16 +171,16 @@ fun main() {
         context.exit = exit(
             context,
             {
-                context.exit.enable = false
+                context.state.enable(context.exit!!, false)
             },
             {
-                context.exit.enable = false
-                context.active = context.entry
+                context.active(context.entry)
             },
         )
-
-        context.active = context.entry
     }
+
+    context.state = SceneState()
+    context.active(context.entry)
 
     val engine = engine("House of Cards") {
         lateinit var programShaded: GlProgram
@@ -213,8 +215,13 @@ fun main() {
             window.setCursor(GLFW_RESIZE_ALL_CURSOR, cursor12)
 
             window.onPointer { location, delta, button, action ->
-                val scrolling = sceneMenu.scroll(this, location, delta)
-                val interacting = sceneMenu.interact(this, location, button, action)
+                val scrolling: Boolean
+                val interacting: Boolean
+
+                context(this, context.data, context.state) {
+                    scrolling = Layout.scroll(location, delta)
+                    interacting = Layout.interact(location, button, action)
+                }
 
                 when {
                     interacting -> window.setCursor(GLFW_POINTING_HAND_CURSOR)
@@ -404,8 +411,10 @@ fun main() {
             glBlendEquation(GL_FUNC_ADD)
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
-            sceneMenu.layout(this)
-            sceneMenu.draw(this, programFlat, meshPlane)
+            context(this, context.data, context.state) {
+                Layout.layout()
+                Layout.draw()
+            }
 
             glDisable(GL_BLEND)
         }
@@ -413,5 +422,5 @@ fun main() {
 
     engine.use(Engine::run)
 
-    state.store()
+    applicationState.store()
 }

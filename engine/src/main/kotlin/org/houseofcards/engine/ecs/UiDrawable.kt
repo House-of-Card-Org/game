@@ -5,13 +5,21 @@ import org.joml.Vector2f
 
 interface UiDrawable : Component {
 
-    fun measure(
+    context(
         engine: Engine,
+        data: SceneData,
+        state: SceneState,
+    )
+    fun measure(
         constraints: UiConstraints,
     ): UiMeasureResult
 
-    fun draw(
+    context(
         engine: Engine,
+        data: SceneData,
+        state: SceneState,
+    )
+    fun draw(
         position: Vector2f,
         size: Vector2f,
         padding: UiInset,

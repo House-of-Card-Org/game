@@ -2,7 +2,7 @@ package org.houseofcards.engine
 
 import org.houseofcards.engine.gl.GlVertexArray
 
-data class Layout(
+data class VertexLayout(
     val stride: Int,
     val attributes: List<Attribute>,
 ) {
@@ -18,8 +18,8 @@ data class Layout(
 
         private val attributes = mutableListOf<Attribute>()
 
-        fun build(): Layout {
-            return Layout(stride, attributes)
+        fun build(): VertexLayout {
+            return VertexLayout(stride, attributes)
         }
 
         fun attribute(
@@ -42,10 +42,10 @@ data class Layout(
     }
 }
 
-fun layout(stride: Int, vararg attributes: Layout.Attribute): Layout {
-    return Layout(stride, attributes.asList())
+fun layout(stride: Int, vararg attributes: VertexLayout.Attribute): VertexLayout {
+    return VertexLayout(stride, attributes.asList())
 }
 
-fun layout(stride: Int, block: Layout.Builder.() -> Unit): Layout {
-    return Layout.Builder(stride).apply(block).build()
+fun layout(stride: Int, block: VertexLayout.Builder.() -> Unit): VertexLayout {
+    return VertexLayout.Builder(stride).apply(block).build()
 }

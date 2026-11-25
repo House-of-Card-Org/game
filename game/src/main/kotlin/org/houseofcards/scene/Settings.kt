@@ -5,7 +5,7 @@ import org.houseofcards.engine.ecs.*
 import org.houseofcards.entity.header
 import org.joml.Vector4f
 
-fun Scene.settings(context: SceneContext): Entity = entity {
+fun SceneBuilder.settings(context: SceneContext): EntityId = entity {
     this.enable = false
 
     component(::UiRoot)
@@ -23,7 +23,7 @@ fun Scene.settings(context: SceneContext): Entity = entity {
     entity {
         header(
             context,
-            { context.entry },
+            { context.entry!! },
             { "Settings" },
             { context.titleFont },
             { context.textFont },

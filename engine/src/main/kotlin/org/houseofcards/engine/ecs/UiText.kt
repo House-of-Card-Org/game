@@ -14,12 +14,16 @@ class UiText(override val entity: EntityId) : UiDrawable {
     var scale: Float = 1.0f
     val color: Vector4f = Vector4f(1.0f)
 
-    override fun measure(
+    context(
         engine: Engine,
+        data: SceneData,
+        state: SceneState,
+    )
+    override fun measure(
         constraints: UiConstraints,
     ): UiMeasureResult {
-        val size = font(engine).measure(
-            text(engine),
+        val size = font().measure(
+            text(),
             scale,
             constraints.maxWidth,
         )
@@ -30,15 +34,19 @@ class UiText(override val entity: EntityId) : UiDrawable {
         )
     }
 
-    override fun draw(
+    context(
         engine: Engine,
+        data: SceneData,
+        state: SceneState,
+    )
+    override fun draw(
         position: Vector2f,
         size: Vector2f,
         padding: UiInset,
     ) {
-        font(engine).draw(
+        font().draw(
             engine,
-            text(engine),
+            text(),
             position + padding.origin,
             scale,
             size.x - padding.horizontal,

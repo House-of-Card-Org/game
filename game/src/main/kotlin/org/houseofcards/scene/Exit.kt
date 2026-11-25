@@ -1,16 +1,15 @@
 package org.houseofcards.scene
 
 import org.houseofcards.SceneContext
-import org.houseofcards.engine.Engine
 import org.houseofcards.engine.button
 import org.houseofcards.engine.ecs.*
 import org.joml.Vector4f
 
-fun Scene.exit(
+fun SceneBuilder.exit(
     context: SceneContext,
-    cancel: (Engine) -> Unit,
-    confirm: (Engine) -> Unit,
-): Entity = entity {
+    cancel: UiValue<Unit>,
+    confirm: UiValue<Unit>,
+): EntityId = entity {
     this.enable = false
 
     component(::UiRoot)

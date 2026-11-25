@@ -11,22 +11,30 @@ class UiPanel(override val entity: EntityId) : UiDrawable {
 
     var background: UiValue<Vector4f>? = null
 
-    override fun measure(
+    context(
         engine: Engine,
+        data: SceneData,
+        state: SceneState,
+    )
+    override fun measure(
         constraints: UiConstraints,
     ): UiMeasureResult {
         return UiMeasureResult(constraints.minWidth, constraints.minHeight)
     }
 
-    override fun draw(
+    context(
         engine: Engine,
+        data: SceneData,
+        state: SceneState,
+    )
+    override fun draw(
         position: Vector2f,
         size: Vector2f,
         padding: UiInset,
     ) {
         val color = when (val background = background) {
             null -> return
-            else -> background(engine)
+            else -> background()
         }
 
         engine.program.flat.bind { program ->

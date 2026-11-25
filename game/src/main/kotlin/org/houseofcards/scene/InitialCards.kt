@@ -5,7 +5,7 @@ import org.houseofcards.engine.button
 import org.houseofcards.engine.ecs.*
 import org.joml.Vector4f
 
-fun Scene.initialCards(context: SceneContext): Entity = entity {
+fun SceneBuilder.initialCards(context: SceneContext): EntityId = entity {
     this.enable = false
 
     component(::UiRoot)
@@ -39,7 +39,7 @@ fun Scene.initialCards(context: SceneContext): Entity = entity {
 
         entity {
             button({ "Back" }, { context.textFont }) {
-                context.exit.enable = true
+                context.state.enable(context.exit!!, true)
             }
         }
     }

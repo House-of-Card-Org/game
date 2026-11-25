@@ -15,10 +15,36 @@ sealed interface UiLayout : Component {
 
     var padding: UiInset
 
-    val desiredSize: Vector2f
-    val position: Vector2f
-    val size: Vector2f
+    val desiredSize: Any
+    val position: Any
+    val size: Any
 
-    val horizontal get() = position.x..position.x + size.x
-    val vertical get() = position.y..position.y + size.y
+    context(state: SceneState)
+    fun getDesiredSize(): Vector2f {
+        return state[desiredSize, ::Vector2f]
+    }
+
+    context(state: SceneState)
+    fun getPosition(): Vector2f {
+        return state[position, ::Vector2f]
+    }
+
+    context(state: SceneState)
+    fun getSize(): Vector2f {
+        return state[size, ::Vector2f]
+    }
+
+    context(state: SceneState)
+    fun getHorizontal(): ClosedFloatingPointRange<Float> {
+        val position = getPosition()
+        val size = getSize()
+        return position.x..(position.x + size.x)
+    }
+
+    context(state: SceneState)
+    fun getVertical(): ClosedFloatingPointRange<Float> {
+        val position = getPosition()
+        val size = getSize()
+        return position.y..(position.y + size.y)
+    }
 }
