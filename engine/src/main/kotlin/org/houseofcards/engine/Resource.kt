@@ -8,7 +8,7 @@ class Resource(
     val name: String,
 ) {
 
-    fun load(): InputStream =
+    fun open(): InputStream =
         Thread.currentThread().contextClassLoader.getResourceAsStream(name)
-            ?: error("failed to load resource $name")
+            ?: error("failed to open resource $name")
 }

@@ -1,10 +1,9 @@
 package org.houseofcards.engine
 
 import org.houseofcards.engine.gl.GlProgram
-import org.houseofcards.engine.scanner.Scanner
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.glfw.GLFWErrorCallback
-import java.io.File
+import java.io.InputStream
 import kotlin.math.ceil
 import kotlin.reflect.KClass
 import kotlin.reflect.cast
@@ -37,7 +36,13 @@ class Engine(title: String) : AutoCloseable, Runnable {
     private val slot = (1.0 / 60.0).toDuration(DurationUnit.SECONDS)
 
     private val resources: Map<String, Resource> =
-        Scanner().associate { it.replace(File.separatorChar, '.') to Resource(it) }
+        // Scanner().associate { it.replace(File.separatorChar, '.') to Resource(it) }
+        Thread
+            .currentThread()
+            .contextClassLoader
+            .getResourceAsStream("index.json")!!
+            .use { parseJson(it.bufferedReader().readText()) }
+            .fromJson()
     private val bundle = mutableMapOf<ResourceId<*>, Any>()
 
     val window: Window
@@ -72,6 +77,11 @@ class Engine(title: String) : AutoCloseable, Runnable {
 
     fun resource(name: String): Resource {
         return resources[name] ?: error("missing resource '$name'")
+    }
+
+    fun open(name: String): InputStream {
+        return Thread.currentThread().contextClassLoader.getResourceAsStream(name)
+            ?: error("failed to open resource $name")
     }
 
     operator fun <T : Any> get(id: ResourceId<T>, klass: KClass<out T>): T {

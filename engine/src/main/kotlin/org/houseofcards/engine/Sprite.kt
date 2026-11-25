@@ -13,6 +13,8 @@ import javax.imageio.ImageIO
 @JsonSerializable
 data class SpriteMetadata(
     @all:JsonProperty
+    val name: String,
+    @all:JsonProperty
     val cols: Int,
     @all:JsonProperty
     val rows: Int,
@@ -54,14 +56,32 @@ class Sprite(
             engine: Engine,
             drawable: String,
         ): Sprite {
-            val image = engine.resource("$drawable.png")
-                .load()
-                .use { ImageIO.read(it) }
-            val json = engine.resource("$drawable.json")
-                .load()
-                .use { parseJson(it.bufferedReader().readText()) }
+            val resource = engine.resource("drawable.$drawable")
 
-            val metadata = json.fromJson<SpriteMetadata>()
+            val metadata: SpriteMetadata
+            when {
+                resource.name.endsWith(".png") -> {
+                    metadata = SpriteMetadata(
+                        resource.name,
+                        1,
+                        1,
+                    )
+                }
+
+                resource.name.endsWith(".json") -> {
+                    val json = resource
+                        .open()
+                        .use { parseJson(it.bufferedReader().readText()) }
+
+                    metadata = json.fromJson<SpriteMetadata>()
+                }
+
+                else -> error("invalid drawable $drawable")
+            }
+
+            val image = engine
+                .open(metadata.name)
+                .use { ImageIO.read(it) }
 
             val frameWidth = image.width / metadata.cols.coerceAtLeast(1)
             val frameHeight = image.height / metadata.rows.coerceAtLeast(1)

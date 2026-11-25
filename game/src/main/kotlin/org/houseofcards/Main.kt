@@ -8,6 +8,7 @@ import org.houseofcards.engine.gl.GlShader
 import org.houseofcards.engine.gl.program
 import org.houseofcards.engine.scene.SceneState
 import org.houseofcards.engine.scene.scene
+import org.houseofcards.model.MApplicationState
 import org.houseofcards.scene.*
 import org.joml.Matrix4f
 import org.joml.Vector4f
@@ -18,17 +19,14 @@ import org.lwjgl.opengl.GL11.*
 import org.lwjgl.opengl.GL45.*
 import org.lwjgl.opengl.GLUtil
 import org.lwjgl.system.MemoryUtil.NULL
-import java.io.File
-import java.io.FileInputStream
-import java.io.FileOutputStream
 import javax.imageio.ImageIO
 import kotlin.time.DurationUnit
 
 fun createCursor(engine: Engine, name: String): Long {
     val div = 20
 
-    val image = engine.resource(name)
-        .load()
+    val image = engine.resource("drawable.$name")
+        .open()
         .use { ImageIO.read(it) }
 
     val width = image.width / div
@@ -63,86 +61,6 @@ fun createCursor(engine: Engine, name: String): Long {
     )
 }
 
-@JsonSerializable
-class HeroState(
-    @all:JsonProperty
-    var experience: Int = 0,
-)
-
-@JsonSerializable
-class CardState(
-    @all:JsonProperty
-    var correct: Int = 0,
-)
-
-@JsonSerializable
-class MetaState(
-    @all:JsonProperty
-    val hero: MutableMap<String, HeroState> = mutableMapOf(),
-    @all:JsonProperty
-    val card: MutableMap<String, CardState> = mutableMapOf(),
-)
-
-class PlayerRunState(
-    var health: Float = 1.0f,
-    val stash: MutableSet<String> = mutableSetOf(),
-    var experience: Int = 0,
-)
-
-class RunState(
-    var rounds: Int = 0,
-    val player: PlayerRunState = PlayerRunState(),
-)
-
-class PlayerRoundState(
-    val deck: MutableSet<String> = mutableSetOf(),
-)
-
-class EnemyRoundState(
-    var health: Float = 1.0f,
-    val deck: MutableSet<String> = mutableSetOf(),
-)
-
-class RoundState(
-    val player: PlayerRoundState = PlayerRoundState(),
-    val enemy: EnemyRoundState = EnemyRoundState(),
-)
-
-@JsonSerializable
-class ApplicationState(
-    @all:JsonProperty
-    val meta: MetaState = MetaState(),
-
-    val run: RunState? = null,
-    val round: RoundState? = null,
-) {
-    companion object {
-        fun load(): ApplicationState {
-            if (!File("state.json").exists())
-                return ApplicationState()
-            val text = FileInputStream("state.json").use {
-                it.bufferedReader().readText()
-            }
-            val json = parseJson(text)
-            return json.fromJson()
-        }
-
-        fun store(state: ApplicationState) {
-            val json = state.toJson()
-            val text = json.toJson()
-            FileOutputStream("state.json").use {
-                val writer = it.bufferedWriter()
-                writer.write(text)
-                writer.flush()
-            }
-        }
-    }
-
-    fun store() {
-        store(this)
-    }
-}
-
 fun main() {
     SteamAPI.loadLibraries(SteamLibraryLoaderLwjgl3())
 
@@ -157,7 +75,7 @@ fun main() {
         }
     }
 
-    val applicationState = ApplicationState.load()
+    val applicationState = MApplicationState.load()
 
     val context = SceneContext()
     context.data = scene {
@@ -205,9 +123,9 @@ fun main() {
 
             window.show()
 
-            val cursor10 = createCursor(this, "drawable.cursor10.png")
-            val cursor11 = createCursor(this, "drawable.cursor11.png")
-            val cursor12 = createCursor(this, "drawable.cursor12.png")
+            val cursor10 = createCursor(this, "cursor.10")
+            val cursor11 = createCursor(this, "cursor.11")
+            val cursor12 = createCursor(this, "cursor.12")
 
             window.setCursor(GLFW_ARROW_CURSOR, cursor10)
             window.setCursor(GLFW_POINTING_HAND_CURSOR, cursor11)
@@ -229,17 +147,17 @@ fun main() {
                 }
             }
 
-            val objectCube = resource("object.cube.obj")
-                .load()
+            val objectCube = resource("object.cube")
+                .open()
                 .use { ObjectFile.load(it) }
-            val objectPlane = resource("object.plane.obj")
-                .load()
+            val objectPlane = resource("object.plane")
+                .open()
                 .use { ObjectFile.load(it) }
 
             programShaded = program {
                 attach(GlShader.Type.Vertex) {
-                    val string = resource("shader.primary.vertex.glsl")
-                        .load()
+                    val string = resource("shader.primary.vertex")
+                        .open()
                         .use { it.bufferedReader().readText() }
 
                     source(string)
@@ -247,8 +165,8 @@ fun main() {
                 }
 
                 attach(GlShader.Type.Fragment) {
-                    val string = resource("shader.primary.fragment.glsl")
-                        .load()
+                    val string = resource("shader.primary.fragment")
+                        .open()
                         .use { it.bufferedReader().readText() }
 
                     source(string)
@@ -261,8 +179,8 @@ fun main() {
 
             programFont = program {
                 attach(GlShader.Type.Vertex) {
-                    val string = resource("shader.font.vertex.glsl")
-                        .load()
+                    val string = resource("shader.font.vertex")
+                        .open()
                         .use { it.bufferedReader().readText() }
 
                     source(string)
@@ -270,8 +188,8 @@ fun main() {
                 }
 
                 attach(GlShader.Type.Fragment) {
-                    val string = resource("shader.font.fragment.glsl")
-                        .load()
+                    val string = resource("shader.font.fragment")
+                        .open()
                         .use { it.bufferedReader().readText() }
 
                     source(string)
@@ -284,8 +202,8 @@ fun main() {
 
             programFlat = program {
                 attach(GlShader.Type.Vertex) {
-                    val string = resource("shader.primary.vertex.glsl")
-                        .load()
+                    val string = resource("shader.primary.vertex")
+                        .open()
                         .use { it.bufferedReader().readText() }
 
                     source(string)
@@ -293,8 +211,8 @@ fun main() {
                 }
 
                 attach(GlShader.Type.Fragment) {
-                    val string = resource("shader.flat.fragment.glsl")
-                        .load()
+                    val string = resource("shader.flat.fragment")
+                        .open()
                         .use { it.bufferedReader().readText() }
 
                     source(string)
@@ -308,21 +226,21 @@ fun main() {
             meshCube = objectCube.generate()
             meshPlane = objectPlane.generate()
 
-            resource("font.astro-space.ttf")
-                .load()
+            resource("font.astro-space")
+                .open()
                 .use { context.titleFont = Font.load(it, 64, 0.5f) }
 
-            resource("font.montserrat.ttf")
-                .load()
+            resource("font.montserrat")
+                .open()
                 .use { context.textFont = Font.load(it, 64, 0.5f) }
 
             context.sprites = arrayOf(
-                Sprite.load(this, "drawable.player.idle"),
-                Sprite.load(this, "drawable.player.run"),
-                Sprite.load(this, "drawable.player.roll"),
-                Sprite.load(this, "drawable.player.crouch-walk"),
-                Sprite.load(this, "drawable.player.attack-no-movement"),
-                Sprite.load(this, "drawable.player.attack-combo-no-movement"),
+                Sprite.load(this, "player.idle"),
+                Sprite.load(this, "player.run"),
+                Sprite.load(this, "player.roll"),
+                Sprite.load(this, "player.crouch-walk"),
+                Sprite.load(this, "player.attack-no-movement"),
+                Sprite.load(this, "player.attack-combo-no-movement"),
             )
 
             program.shaded = programShaded
