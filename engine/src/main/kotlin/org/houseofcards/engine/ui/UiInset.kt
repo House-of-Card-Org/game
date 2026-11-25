@@ -1,4 +1,4 @@
-package org.houseofcards.engine.ecs
+package org.houseofcards.engine.ui
 
 import org.joml.Vector2f
 

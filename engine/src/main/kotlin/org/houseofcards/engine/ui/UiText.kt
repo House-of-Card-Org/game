@@ -1,7 +1,10 @@
-package org.houseofcards.engine.ecs
+package org.houseofcards.engine.ui
 
 import org.houseofcards.engine.Engine
 import org.houseofcards.engine.Font
+import org.houseofcards.engine.ecs.EntityId
+import org.houseofcards.engine.scene.SceneData
+import org.houseofcards.engine.scene.SceneState
 import org.joml.Vector2f
 import org.joml.Vector4f
 import org.joml.plus

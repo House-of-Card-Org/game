@@ -1,4 +1,4 @@
-package org.houseofcards.engine.ecs
+package org.houseofcards.engine.ui
 
 class UiConstraints(
     val minWidth: Float = 0.0f,

@@ -3,7 +3,9 @@ package org.houseofcards.entity
 import org.houseofcards.SceneContext
 import org.houseofcards.engine.Font
 import org.houseofcards.engine.button
-import org.houseofcards.engine.ecs.*
+import org.houseofcards.engine.ecs.EntityId
+import org.houseofcards.engine.scene.SceneBuilder
+import org.houseofcards.engine.ui.*
 
 fun SceneBuilder.EntityBuilder.header(
     context: SceneContext,

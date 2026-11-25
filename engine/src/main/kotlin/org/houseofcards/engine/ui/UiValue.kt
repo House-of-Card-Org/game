@@ -1,6 +1,8 @@
-package org.houseofcards.engine.ecs
+package org.houseofcards.engine.ui
 
 import org.houseofcards.engine.Engine
+import org.houseofcards.engine.scene.SceneData
+import org.houseofcards.engine.scene.SceneState
 
 fun interface UiValue<T> {
 

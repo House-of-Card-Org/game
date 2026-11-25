@@ -1,8 +1,12 @@
-package org.houseofcards.engine.ecs
+package org.houseofcards.engine.ui
 
+import org.houseofcards.engine.Engine
+import org.houseofcards.engine.ecs.Component
+import org.houseofcards.engine.scene.SceneData
+import org.houseofcards.engine.scene.SceneState
 import org.joml.Vector2f
 
-sealed interface UiLayout : Component {
+interface UiLayout : Component {
 
     var width: UiDimension
     var height: UiDimension
@@ -47,4 +51,25 @@ sealed interface UiLayout : Component {
         val size = getSize()
         return position.y..(position.y + size.y)
     }
+
+    context(
+        engine: Engine,
+        data: SceneData,
+        state: SceneState,
+    )
+    fun measure(
+        layouts: List<UiLayout>,
+        available: Vector2f,
+    ): Vector2f
+
+    context(
+        engine: Engine,
+        data: SceneData,
+        state: SceneState,
+    )
+    fun arrange(
+        layouts: List<UiLayout>,
+        innerPosition: Vector2f,
+        innerAvailable: Vector2f,
+    )
 }

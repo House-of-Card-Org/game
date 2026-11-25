@@ -3,8 +3,8 @@ package org.houseofcards
 import org.houseofcards.engine.Font
 import org.houseofcards.engine.Sprite
 import org.houseofcards.engine.ecs.EntityId
-import org.houseofcards.engine.ecs.SceneData
-import org.houseofcards.engine.ecs.SceneState
+import org.houseofcards.engine.scene.SceneData
+import org.houseofcards.engine.scene.SceneState
 
 class SceneContext {
     lateinit var data: SceneData

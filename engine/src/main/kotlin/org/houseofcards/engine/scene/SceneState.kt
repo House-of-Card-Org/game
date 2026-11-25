@@ -1,5 +1,6 @@
-package org.houseofcards.engine.ecs
+package org.houseofcards.engine.scene
 
+import org.houseofcards.engine.ecs.EntityId
 import kotlin.reflect.KClass
 import kotlin.reflect.cast
 

@@ -1,14 +1,21 @@
-package org.houseofcards.engine.ecs
+package org.houseofcards.engine
 
-import org.houseofcards.engine.Engine
-import org.joml.*
+import org.houseofcards.engine.ecs.Component
+import org.houseofcards.engine.ecs.EntityId
+import org.houseofcards.engine.scene.SceneData
+import org.houseofcards.engine.scene.SceneState
+import org.houseofcards.engine.ui.*
+import org.joml.Matrix4f
+import org.joml.Vector2f
+import org.joml.Vector2i
+import org.joml.Vector4f
 import org.lwjgl.glfw.GLFW
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.system.MemoryUtil.NULL
 import kotlin.math.ceil
 import kotlin.math.floor
 
-private data class UiClip(
+data class UiClip(
     val left: Float,
     val top: Float,
     val right: Float,
@@ -63,7 +70,7 @@ private data class UiClip(
     }
 }
 
-private data class UiScrollIndicator(
+data class UiScrollIndicator(
     val position: Vector2f,
     val size: Vector2f,
     val trackPosition: Vector2f,
@@ -138,7 +145,7 @@ private data class UiScrollIndicator(
     }
 }
 
-private enum class Interaction {
+enum class Interaction {
     None,
     Weak,
     Strong,
@@ -254,7 +261,7 @@ object Layout {
     }
 
     context(state: SceneState)
-    private fun touching(
+    fun touching(
         layout: UiLayout,
         location: Vector2f,
     ): Boolean {
@@ -267,7 +274,7 @@ object Layout {
         data: SceneData,
         state: SceneState,
     )
-    private fun measure(
+    fun measure(
         available: Vector2f,
         id: EntityId,
     ) {
@@ -319,30 +326,10 @@ object Layout {
                 .filter { state.enable(it) }
                 .mapNotNull { data.component<UiLayout>(it) }
 
-        val bounds = when (layout) {
-            is UiFlexLayout -> when (layout.direction) {
-                UiDirection.Horizontal -> measureHorizontal(
-                    layouts,
-                    layout.gap,
-                )
-
-                UiDirection.Vertical -> measureVertical(
-                    layouts,
-                    layout.gap,
-                )
-            }
-
-            is UiGridLayout -> measureGrid(
-                layouts,
-                layout.columns,
-                layout.gap,
-                contentAvailable,
-            )
-
-            is UiScrollLayout -> measureScroll(
-                layouts,
-            )
-        }
+        val bounds = layout.measure(
+            layouts,
+            contentAvailable,
+        )
 
         layout.getDesiredSize().set(
             (maxOf(content.x, bounds.x) + layout.padding.horizontal)
@@ -359,7 +346,7 @@ object Layout {
         data: SceneData,
         state: SceneState,
     )
-    private fun measureContent(
+    fun measureContent(
         components: List<Component>,
         constraints: UiConstraints,
     ): Vector2f {
@@ -377,95 +364,7 @@ object Layout {
         return size
     }
 
-    context(state: SceneState)
-    private fun measureHorizontal(
-        layouts: List<UiLayout>,
-        gap: Float,
-    ): Vector2f {
-        val size = Vector2f()
-
-        for (layout in layouts) {
-            val desiredSize = layout.getDesiredSize()
-
-            size.x += desiredSize.x
-            size.y = maxOf(size.y, desiredSize.y)
-        }
-
-        size.x += gap * (layouts.size - 1).coerceAtLeast(0)
-
-        return size
-    }
-
-    context(state: SceneState)
-    private fun measureVertical(
-        layouts: List<UiLayout>,
-        gap: Float,
-    ): Vector2f {
-        val size = Vector2f()
-
-        for (layout in layouts) {
-            val desiredSize = layout.getDesiredSize()
-
-            size.x = maxOf(size.x, desiredSize.x)
-            size.y += desiredSize.y
-        }
-
-        size.y += gap * (layouts.size - 1).coerceAtLeast(0)
-
-        return size
-    }
-
-    context(
-        engine: Engine,
-        data: SceneData,
-        state: SceneState,
-    )
-    private fun measureGrid(
-        layouts: List<UiLayout>,
-        columns: UiGridColumns,
-        gap: Vector2f,
-        available: Vector2f,
-    ): Vector2f {
-        val columns = resolveGridColumns(
-            available,
-            columns,
-            gap,
-        )
-        require(columns > 0)
-
-        val rows = (layouts.size + columns - 1) / columns
-
-        val columnSize = FloatArray(columns)
-        val rowSize = FloatArray(rows)
-
-        for ((index, layout) in layouts.withIndex()) {
-            val column = index % columns
-            val row = index / columns
-
-            val desiredSize = layout.getDesiredSize()
-
-            columnSize[column] = maxOf(columnSize[column], desiredSize.x)
-            rowSize[row] = maxOf(rowSize[row], desiredSize.y)
-        }
-
-        return Vector2f(
-            columnSize.sum() + gap.x * (columns - 1),
-            rowSize.sum() + gap.y * (rows - 1),
-        )
-    }
-
-    context(state: SceneState)
-    private fun measureScroll(
-        layouts: List<UiLayout>,
-    ): Vector2f {
-        require(layouts.size == 1) { "scroll layout only allows for a single child layout" }
-
-        val layout = layouts.first()
-
-        return layout.getDesiredSize()
-    }
-
-    private fun resolveDimension(
+    fun resolveDimension(
         dimension: UiDimension,
         desired: Float,
         available: Float,
@@ -478,7 +377,7 @@ object Layout {
         }.coerceIn(0.0f, available)
     }
 
-    private fun resolveMinimum(
+    fun resolveMinimum(
         dimension: UiDimension,
         available: Float,
     ): Float {
@@ -490,7 +389,7 @@ object Layout {
         }.coerceAtLeast(0.0f)
     }
 
-    private fun resolveMaximum(
+    fun resolveMaximum(
         dimension: UiDimension,
         available: Float,
     ): Float {
@@ -501,7 +400,7 @@ object Layout {
         }.coerceAtLeast(0.0f)
     }
 
-    private fun resolveSize(
+    fun resolveSize(
         dimension: UiDimension,
         minimum: UiDimension,
         maximum: UiDimension,
@@ -525,7 +424,30 @@ object Layout {
         data: SceneData,
         state: SceneState,
     )
-    private fun arrange(
+    fun resolveGridColumns(
+        available: Vector2f,
+        columns: UiGridColumns,
+        gap: Vector2f,
+    ): Int {
+        return when (columns) {
+            is UiGridColumns.Fixed -> columns.count()
+            is UiGridColumns.Adaptive -> {
+                require(columns.minWidth > 0.0f)
+                require(columns.maxWidth >= columns.minWidth)
+
+                val count = floor((available.x + gap.x) / (columns.minWidth + gap.x)).toInt()
+
+                count.coerceAtLeast(1)
+            }
+        }
+    }
+
+    context(
+        engine: Engine,
+        data: SceneData,
+        state: SceneState,
+    )
+    fun arrange(
         id: EntityId,
         position: Vector2f,
         size: Vector2f,
@@ -554,421 +476,11 @@ object Layout {
                 .filter { state.enable(it) }
                 .mapNotNull { data.component<UiLayout>(it) }
 
-        when (layout) {
-            is UiFlexLayout -> when (layout.direction) {
-                UiDirection.Horizontal -> arrangeHorizontal(
-                    layouts,
-                    innerPosition,
-                    innerAvailable,
-                    layout.gap,
-                    layout.justify,
-                    layout.align,
-                )
-
-                UiDirection.Vertical -> arrangeVertical(
-                    layouts,
-                    innerPosition,
-                    innerAvailable,
-                    layout.gap,
-                    layout.justify,
-                    layout.align,
-                )
-            }
-
-            is UiGridLayout -> arrangeGrid(
-                layouts,
-                innerPosition,
-                innerAvailable,
-                layout.columns,
-                layout.gap,
-                layout.justify,
-                layout.align,
-            )
-
-            is UiScrollLayout -> {
-                arrangeScroll(
-                    layouts,
-                    innerPosition,
-                    innerAvailable,
-                    layout.direction,
-                    layout.getScroll(),
-                    layout.getContentSize(),
-                )
-
-                layout.setScroll(layout.getScroll().coerceIn(0.0f, layout.getMaxScroll()))
-            }
-        }
-    }
-
-    context(
-        engine: Engine,
-        data: SceneData,
-        state: SceneState,
-    )
-    private fun arrangeHorizontal(
-        layouts: List<UiLayout>,
-        position: Vector2f,
-        available: Vector2f,
-        gap: Float,
-        justify: UiAlign,
-        align: UiAlign,
-    ) {
-        if (layouts.isEmpty()) return
-
-        val totalGap = gap * (layouts.size - 1)
-
-        val fixedWidth = layouts.map { layout ->
-            when (val width = layout.width) {
-                UiDimension.Fill -> 0.0f
-                else -> resolveSize(
-                    width,
-                    layout.minWidth,
-                    layout.maxWidth,
-                    layout.getDesiredSize().x,
-                    available.x,
-                )
-            }
-        }.sum()
-
-        val fillCount = layouts.count { layout -> layout.width == UiDimension.Fill }
-
-        val remaining = (available.x - fixedWidth - totalGap)
-            .coerceAtLeast(0.0f)
-
-        val fillWidth =
-            if (fillCount > 0)
-                remaining / fillCount
-            else 0.0f
-
-        val widths = layouts.map { layout ->
-            resolveSize(
-                when (val width = layout.width) {
-                    UiDimension.Fill -> UiDimension.Fixed(fillWidth)
-                    else -> width
-                },
-                layout.minWidth,
-                layout.maxWidth,
-                layout.getDesiredSize().x,
-                available.x,
-            )
-        }
-
-        val occupiedWidth = widths.sum() + totalGap
-        val freeSpace = (available.x - occupiedWidth).coerceAtLeast(0.0f)
-
-        val (offset, spacing) = when (justify) {
-            UiAlign.Start -> 0.0f to gap
-            UiAlign.Center -> (freeSpace / 2.0f) to gap
-            UiAlign.End -> freeSpace to gap
-            UiAlign.SpaceBetween -> 0.0f to when (layouts.size) {
-                1 -> gap
-                else -> gap + freeSpace / (layouts.size - 1)
-            }
-        }
-
-        var xOffset = offset
-
-        for (i in layouts.indices) {
-            val layout = layouts[i]
-            val width = widths[i]
-
-            val height = resolveSize(
-                layout.height,
-                layout.minHeight,
-                layout.maxHeight,
-                layout.getDesiredSize().y,
-                available.y,
-            )
-
-            val yOffset = when (align) {
-                UiAlign.Start, UiAlign.SpaceBetween -> 0.0f
-                UiAlign.Center -> (available.y - height) / 2.0f
-                UiAlign.End -> available.y - height
-            }
-
-            arrange(
-                layout.entity,
-                Vector2f(position.x + xOffset, position.y + yOffset),
-                Vector2f(width, height),
-            )
-
-            xOffset += width + spacing
-        }
-    }
-
-    context(
-        engine: Engine,
-        data: SceneData,
-        state: SceneState,
-    )
-    private fun arrangeVertical(
-        layouts: List<UiLayout>,
-        position: Vector2f,
-        available: Vector2f,
-        gap: Float,
-        justify: UiAlign,
-        align: UiAlign,
-    ) {
-        if (layouts.isEmpty()) return
-
-        val totalGap = gap * (layouts.size - 1)
-
-        val fixedHeight = layouts.map { layout ->
-            when (val height = layout.height) {
-                UiDimension.Fill -> 0.0f
-                else -> resolveSize(
-                    height,
-                    layout.minHeight,
-                    layout.maxHeight,
-                    layout.getDesiredSize().y,
-                    available.y,
-                )
-            }
-        }.sum()
-
-        val fillCount = layouts.count { layout -> layout.height == UiDimension.Fill }
-
-        val remaining = (available.y - fixedHeight - totalGap)
-            .coerceAtLeast(0.0f)
-
-        val fillHeight =
-            if (fillCount > 0)
-                remaining / fillCount
-            else 0.0f
-
-        val heights = layouts.map { layout ->
-            resolveSize(
-                when (val height = layout.height) {
-                    UiDimension.Fill -> UiDimension.Fixed(fillHeight)
-                    else -> height
-                },
-                layout.minHeight,
-                layout.maxHeight,
-                layout.getDesiredSize().y,
-                available.y,
-            )
-        }
-
-        val occupiedHeight = heights.sum() + totalGap
-        val freeSpace = (available.y - occupiedHeight).coerceAtLeast(0.0f)
-
-        val (offset, spacing) = when (justify) {
-            UiAlign.Start -> 0.0f to gap
-            UiAlign.Center -> (freeSpace / 2.0f) to gap
-            UiAlign.End -> freeSpace to gap
-            UiAlign.SpaceBetween -> 0.0f to when (layouts.size) {
-                1 -> gap
-                else -> gap + freeSpace / (layouts.size - 1)
-            }
-        }
-
-        var yOffset = offset
-
-        for (i in layouts.indices) {
-            val layout = layouts[i]
-            val height = heights[i]
-
-            val width = resolveSize(
-                layout.width,
-                layout.minWidth,
-                layout.maxWidth,
-                layout.getDesiredSize().x,
-                available.x,
-            )
-
-            val xOffset = when (align) {
-                UiAlign.Start, UiAlign.SpaceBetween -> 0.0f
-                UiAlign.Center -> (available.x - width) / 2.0f
-                UiAlign.End -> available.x - width
-            }
-
-            arrange(
-                layout.entity,
-                Vector2f(position.x + xOffset, position.y + yOffset),
-                Vector2f(width, height),
-            )
-
-            yOffset += height + spacing
-        }
-    }
-
-    context(
-        engine: Engine,
-        data: SceneData,
-        state: SceneState,
-    )
-    private fun resolveGridColumns(
-        available: Vector2f,
-        columns: UiGridColumns,
-        gap: Vector2f,
-    ): Int {
-        return when (columns) {
-            is UiGridColumns.Fixed -> columns.count()
-            is UiGridColumns.Adaptive -> {
-                require(columns.minWidth > 0.0f)
-                require(columns.maxWidth >= columns.minWidth)
-
-                val count = floor((available.x + gap.x) / (columns.minWidth + gap.x)).toInt()
-
-                count.coerceAtLeast(1)
-            }
-        }
-    }
-
-    context(
-        engine: Engine,
-        data: SceneData,
-        state: SceneState,
-    )
-    private fun arrangeGrid(
-        layouts: List<UiLayout>,
-        position: Vector2f,
-        available: Vector2f,
-        gridColumns: UiGridColumns,
-        gap: Vector2f,
-        justify: UiAlign,
-        align: UiAlign,
-    ) {
-        if (layouts.isEmpty()) return
-
-        val columns = resolveGridColumns(
-            available,
-            gridColumns,
-            gap,
+        layout.arrange(
+            layouts,
+            innerPosition,
+            innerAvailable,
         )
-        require(columns > 0)
-
-        val rows = (layouts.size + columns - 1) / columns
-
-        val columnSize = FloatArray(columns)
-        val rowSize = FloatArray(rows)
-
-        for ((index, layout) in layouts.withIndex()) {
-            val column = index % columns
-            val row = index / columns
-
-            val desiredSize = layout.getDesiredSize()
-
-            columnSize[column] = maxOf(columnSize[column], desiredSize.x)
-            rowSize[row] = maxOf(rowSize[row], desiredSize.y)
-        }
-
-        val totalGap = Vector2f(
-            gap.x * (columns - 1),
-            gap.y * (rows - 1),
-        )
-
-        val intrinsicSize = Vector2f(
-            columnSize.sum() + totalGap.x,
-            rowSize.sum() + totalGap.y,
-        )
-
-        val remaining = (available - intrinsicSize).max(Vector2f(0.0f))
-
-        val extraColumnSize = remaining.x / columns
-        val extraRowSize = remaining.y / rows
-
-        when (gridColumns) {
-            is UiGridColumns.Fixed -> {
-                for (column in columnSize.indices) {
-                    columnSize[column] += extraColumnSize
-                }
-            }
-
-            is UiGridColumns.Adaptive -> {
-                val width = ((available.x - gap.x * (columnSize.size - 1)) / columnSize.size)
-                    .coerceIn(gridColumns.minWidth, gridColumns.maxWidth)
-
-                columnSize.fill(width)
-            }
-        }
-
-        for (row in rowSize.indices) {
-            rowSize[row] += extraRowSize
-        }
-
-        val gridSize = Vector2f(
-            columnSize.sum() + totalGap.x,
-            rowSize.sum() + totalGap.y,
-        )
-
-        val free = (available - gridSize).max(Vector2f(0.0f))
-
-        val (horizontalOffset, horizontalSpacing) = when (justify) {
-            UiAlign.Start -> 0.0f to gap.x
-            UiAlign.Center -> free.x / 2.0f to gap.x
-            UiAlign.End -> free.x to gap.x
-            UiAlign.SpaceBetween -> 0.0f to when (columns) {
-                1 -> gap.x
-                else -> gap.x + free.x / (columns - 1)
-            }
-        }
-
-        val (verticalOffset, verticalSpacing) = when (align) {
-            UiAlign.Start -> 0.0f to gap.y
-            UiAlign.Center -> free.y / 2.0f to gap.y
-            UiAlign.End -> free.y to gap.y
-            UiAlign.SpaceBetween -> 0.0f to when (rows) {
-                1 -> gap.y
-                else -> gap.y + free.y / (rows - 1)
-            }
-        }
-
-        val columnPosition = FloatArray(columns)
-
-        var x = position.x + horizontalOffset
-        for (column in 0 until columns) {
-            columnPosition[column] = x
-            x += columnSize[column] + horizontalSpacing
-        }
-
-        val rowPosition = FloatArray(rows)
-
-        var y = position.y + verticalOffset
-        for (row in 0 until rows) {
-            rowPosition[row] = y
-            y += rowSize[row] + verticalSpacing
-        }
-
-        for ((index, layout) in layouts.withIndex()) {
-            val column = index % columns
-            val row = index / columns
-
-            val cell = Vector2f(
-                columnSize[column],
-                rowSize[row],
-            )
-
-            val desiredSize = layout.getDesiredSize()
-
-            val width = resolveSize(
-                layout.width,
-                layout.minWidth,
-                layout.maxWidth,
-                desiredSize.x,
-                cell.x,
-            )
-
-            val height = resolveSize(
-                layout.height,
-                layout.minHeight,
-                layout.maxHeight,
-                desiredSize.y,
-                cell.y,
-            )
-
-            arrange(
-                layout.entity,
-                Vector2f(
-                    columnPosition[column],
-                    rowPosition[row],
-                ),
-                Vector2f(
-                    width,
-                    height,
-                ),
-            )
-        }
     }
 
     context(
@@ -976,58 +488,7 @@ object Layout {
         data: SceneData,
         state: SceneState,
     )
-    private fun arrangeScroll(
-        layouts: List<UiLayout>,
-        innerPosition: Vector2f,
-        innerAvailable: Vector2f,
-        direction: UiDirection,
-        scroll: Float,
-        contentSize: Vector2f,
-    ) {
-        if (layouts.isEmpty()) return
-
-        require(layouts.size == 1)
-        val layout = layouts.first()
-
-        val position = when (direction) {
-            UiDirection.Horizontal -> Vector2f(
-                innerPosition.x - scroll,
-                innerPosition.y,
-            )
-
-            UiDirection.Vertical -> Vector2f(
-                innerPosition.x,
-                innerPosition.y - scroll,
-            )
-        }
-
-        val available = when (direction) {
-            UiDirection.Horizontal -> Vector2f(
-                layout.getDesiredSize().x,
-                innerAvailable.y,
-            )
-
-            UiDirection.Vertical -> Vector2f(
-                innerAvailable.x,
-                layout.getDesiredSize().y,
-            )
-        }
-
-        arrange(
-            layout.entity,
-            position,
-            available,
-        )
-
-        contentSize.set(layout.getSize())
-    }
-
-    context(
-        engine: Engine,
-        data: SceneData,
-        state: SceneState,
-    )
-    private fun interact(
+    fun interact(
         parentClip: UiClip,
         location: Vector2f,
         button: Int,
@@ -1084,7 +545,7 @@ object Layout {
         data: SceneData,
         state: SceneState,
     )
-    private fun scroll(
+    fun scroll(
         parentClip: UiClip,
         location: Vector2f,
         delta: Vector2f,
@@ -1138,7 +599,7 @@ object Layout {
         data: SceneData,
         state: SceneState,
     )
-    private fun draw(
+    fun draw(
         parentClip: UiClip,
         id: EntityId,
     ) {
@@ -1181,7 +642,7 @@ object Layout {
     }
 
     context(state: SceneState)
-    private fun clip(
+    fun clip(
         layout: UiLayout,
         parentClip: UiClip,
     ): UiClip {
@@ -1195,7 +656,7 @@ object Layout {
     context(
         engine: Engine,
     )
-    private fun scissor(
+    fun scissor(
         clip: UiClip,
     ) {
         val left = floor(clip.left).toInt()
@@ -1213,7 +674,7 @@ object Layout {
     }
 
     context(state: SceneState)
-    private fun scrollIndicator(
+    fun scrollIndicator(
         layout: UiScrollLayout,
     ): UiScrollIndicator? {
         if (layout.getMaxScroll() <= 0.0f)

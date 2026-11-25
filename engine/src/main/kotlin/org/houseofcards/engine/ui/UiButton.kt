@@ -1,4 +1,8 @@
-package org.houseofcards.engine.ecs
+package org.houseofcards.engine.ui
+
+import org.houseofcards.engine.ecs.Component
+import org.houseofcards.engine.ecs.EntityId
+import org.houseofcards.engine.scene.SceneState
 
 class UiButton(override val entity: EntityId) : Component {
 

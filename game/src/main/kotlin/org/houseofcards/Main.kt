@@ -3,12 +3,11 @@ package org.houseofcards
 import com.codedisaster.steamworks.SteamAPI
 import com.codedisaster.steamworks.SteamLibraryLoaderLwjgl3
 import org.houseofcards.engine.*
-import org.houseofcards.engine.ecs.Layout
-import org.houseofcards.engine.ecs.SceneState
-import org.houseofcards.engine.ecs.scene
 import org.houseofcards.engine.gl.GlProgram
 import org.houseofcards.engine.gl.GlShader
 import org.houseofcards.engine.gl.program
+import org.houseofcards.engine.scene.SceneState
+import org.houseofcards.engine.scene.scene
 import org.houseofcards.scene.*
 import org.joml.Matrix4f
 import org.joml.Vector4f

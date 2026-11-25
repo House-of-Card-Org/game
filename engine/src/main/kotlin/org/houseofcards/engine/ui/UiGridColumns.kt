@@ -1,4 +1,4 @@
-package org.houseofcards.engine.ecs
+package org.houseofcards.engine.ui
 
 sealed interface UiGridColumns {
 

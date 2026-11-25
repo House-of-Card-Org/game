@@ -1,4 +1,7 @@
-package org.houseofcards.engine.ecs
+package org.houseofcards.engine.scene
+
+import org.houseofcards.engine.ecs.Component
+import org.houseofcards.engine.ecs.EntityId
 
 class SceneBuilder {
 
