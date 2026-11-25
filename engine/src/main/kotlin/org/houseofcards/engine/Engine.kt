@@ -79,6 +79,12 @@ class Engine(title: String) : AutoCloseable, Runnable {
         return resources[name] ?: error("missing resource '$name'")
     }
 
+    fun resources(prefix: String): List<Resource> = buildList {
+        for ((name, resource) in resources)
+            if (name.startsWith(prefix))
+                add(resource)
+    }
+
     fun open(name: String): InputStream {
         return Thread.currentThread().contextClassLoader.getResourceAsStream(name)
             ?: error("failed to open resource $name")

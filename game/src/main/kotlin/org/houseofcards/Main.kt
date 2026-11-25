@@ -9,6 +9,8 @@ import org.houseofcards.engine.gl.program
 import org.houseofcards.engine.scene.SceneState
 import org.houseofcards.engine.scene.scene
 import org.houseofcards.model.MApplicationState
+import org.houseofcards.model.MHero
+import org.houseofcards.model.MLocale
 import org.houseofcards.scene.*
 import org.joml.Matrix4f
 import org.joml.Vector4f
@@ -100,6 +102,15 @@ fun main() {
     context.active(context.entry)
 
     val engine = engine("House of Cards") {
+        val locales = resources("locale.")
+            .map { it.open().use { stream -> stream.bufferedReader().readText() } }
+            .map { parseJson(it) }
+            .map { it.fromJson<MLocale>() }
+        val heroes = resources("hero.")
+            .map { it.open().use { stream -> stream.bufferedReader().readText() } }
+            .map { parseJson(it) }
+            .map { it.fromJson<MHero>() }
+
         lateinit var programShaded: GlProgram
         lateinit var programFont: GlProgram
         lateinit var programFlat: GlProgram

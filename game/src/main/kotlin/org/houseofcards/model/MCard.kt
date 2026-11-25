@@ -1,17 +1,20 @@
 package org.houseofcards.model
 
+import org.houseofcards.engine.JsonProperty
+import org.houseofcards.engine.JsonSerializable
+
+@JsonSerializable
 class MCard(
+    @all:JsonProperty
     val id: String,
     /**
      * controls the amount of damage this card deals, range [0,1]
      */
-    val level: Float,
+    @all:JsonProperty
+    val level: Float = 1.0f,
     /**
-     * list of correct options
+     * list of options
      */
-    val correct: List<MCardOption> = emptyList(),
-    /**
-     * list of incorrect options
-     */
-    val incorrect: List<MCardOption> = emptyList(),
+    @all:JsonProperty
+    val options: List<MCardOption> = emptyList(),
 )
