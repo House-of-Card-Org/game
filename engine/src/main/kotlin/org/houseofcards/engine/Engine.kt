@@ -1,12 +1,21 @@
 package org.houseofcards.engine
 
 import org.houseofcards.engine.gl.GlProgram
+import org.houseofcards.engine.plugin.PluginClassLoader
+import org.houseofcards.engine.plugin.PluginData
+import org.houseofcards.engine.plugin.PluginDescriptor
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.glfw.GLFWErrorCallback
 import java.io.InputStream
+import java.util.zip.ZipFile
+import kotlin.io.path.Path
+import kotlin.io.path.isDirectory
+import kotlin.io.path.walk
 import kotlin.math.ceil
 import kotlin.reflect.KClass
 import kotlin.reflect.cast
+import kotlin.reflect.full.isSubclassOf
+import kotlin.reflect.full.primaryConstructor
 import kotlin.time.*
 
 class Engine(title: String) : AutoCloseable, Runnable {
@@ -35,15 +44,9 @@ class Engine(title: String) : AutoCloseable, Runnable {
 
     private val slot = (1.0 / 60.0).toDuration(DurationUnit.SECONDS)
 
-    private val resources: Map<String, Resource> =
-        // Scanner().associate { it.replace(File.separatorChar, '.') to Resource(it) }
-        Thread
-            .currentThread()
-            .contextClassLoader
-            .getResourceAsStream("index.json")!!
-            .use { parseJson(it.bufferedReader().readText()) }
-            .fromJson()
-    private val bundle = mutableMapOf<ResourceId<*>, Any>()
+    private val plugins: List<PluginData>
+    private val instances: List<Plugin>
+    private val resources: Map<KClass<out Resource>, Map<String, Resource>>
 
     val window: Window
 
@@ -73,29 +76,145 @@ class Engine(title: String) : AutoCloseable, Runnable {
         println(glfwGetVersionString())
 
         window = Window(1200, 800, title)
+
+        val plugins = mutableListOf<PluginData>()
+        val instances = mutableListOf<Plugin>()
+        val resources = mutableMapOf<KClass<out Resource>, MutableMap<String, Resource>>()
+
+        // resources = Scanner().associate { it.replace(File.separatorChar, '.') to Resource(it) }
+        val loader = Thread.currentThread().contextClassLoader
+
+        val builtin = loader
+            .getResourceAsStream("index.json")!!
+            .use { it.bufferedReader().readText() }
+            .let(::parseJson)
+            .fromJson<PluginDescriptor>()
+
+        plugins += PluginData(builtin, loader)
+
+        for (entry in Path("plugins").walk()) {
+            if (entry.isDirectory())
+                continue
+            if (!entry.endsWith(".zip"))
+                continue
+
+            val zip = ZipFile(entry.toFile())
+            val indexEntry = zip.getEntry("index.json")
+                ?: error("missing plugin index")
+
+            val pluginDescriptor = zip
+                .getInputStream(indexEntry)
+                .use { it.bufferedReader().readText() }
+                .let(::parseJson)
+                .fromJson<PluginDescriptor>()
+
+            val pluginLoader = PluginClassLoader(zip, loader)
+
+            plugins += PluginData(pluginDescriptor, pluginLoader)
+        }
+
+        for (plugin in plugins) {
+            for (name in plugin.descriptor.resources) {
+                val resource = Resource.from(name)
+
+                resources.getOrPut(
+                    resource::class,
+                    ::mutableMapOf,
+                )[resource.key] = resource
+            }
+
+            when (val entry = plugin.descriptor.entry) {
+                null -> continue
+                else -> {
+                    val klass = plugin.loader.loadClass(entry).kotlin
+                    require(klass.isSubclassOf(Plugin::class))
+                    val constructor =
+                        when (val c = klass.primaryConstructor) {
+                            null -> klass.constructors.first { it.parameters.isEmpty() }
+                            else -> c
+                        }
+
+                    val instance = constructor.call() as Plugin
+
+                    instances += instance
+                }
+            }
+        }
+
+        // <root>
+        // +- index.json
+        // +- class
+        //    +- some-class.class
+        //    +- ...
+        // +- resources
+        //    +- audio
+        //       +- some-audio.json
+        //       +- some-audio.mp3
+        //       +- ...
+        //    +- data
+        //       +- some-data.json
+        //       +- ...
+        //    +- drawable
+        //       +- some-drawable.json
+        //       +- some-drawable.png
+        //       +- ...
+        //    +- font
+        //       +- some-font.json
+        //       +- some-font.ttf
+        //       +- ...
+        //    +- locale
+        //       +- some-locale.json
+        //       +- ...
+        //    +- object
+        //       +- some-object.json
+        //       +- some-object.obj
+        //       +- ...
+        //    +- pipeline
+        //       +- some-pipeline.json
+        //       +- ...
+        //    +- shader
+        //       +- some-shader.json
+        //       +- some-shader.glsl
+        //       +- ...
+
+        // class:
+        //  - add classes to class path
+        //  - load classes
+        // resources:
+        //  - read JSON files, add to resource index
+        //  - data, locale: load directly, add to locale and data storage
+        //  - audio, drawable, font, object, pipeline, shader: load and create actual data on demand, add to resource cache
+
+        this.plugins = plugins
+        this.instances = instances
+        this.resources = resources
+
+        for (instance in instances)
+            instance.entry(this)
     }
 
-    fun resource(name: String): Resource {
-        return resources[name] ?: error("missing resource '$name'")
+    fun <T : Resource> resource(klass: KClass<out T>, name: String): T {
+        val entries = resources.getOrDefault(klass, emptyMap())
+        val value = entries[name] ?: error("missing resource '$name'")
+        return klass.cast(value)
     }
 
-    fun resources(prefix: String): List<Resource> = buildList {
-        for ((name, resource) in resources)
-            if (name.startsWith(prefix))
-                add(resource)
+    fun <T : Resource> resources(klass: KClass<out T>): List<T> {
+        val entries = resources.getOrDefault(klass, emptyMap())
+        return entries.values.map(klass::cast)
     }
 
-    fun open(name: String): InputStream {
-        return Thread.currentThread().contextClassLoader.getResourceAsStream(name)
-            ?: error("failed to open resource $name")
+    inline fun <reified T : Resource> resource(name: String): T {
+        return resource(T::class, name)
     }
 
-    operator fun <T : Any> get(id: ResourceId<T>, klass: KClass<out T>): T {
-        return klass.cast(bundle[id])
+    inline fun <reified T : Resource> resources(): List<T> {
+        return resources(T::class)
     }
 
-    inline operator fun <reified T : Any> get(id: ResourceId<T>): T {
-        return get(id, T::class)
+    fun <T> open(name: String, block: (InputStream) -> T): T {
+        return (Thread.currentThread().contextClassLoader.getResourceAsStream(name)
+            ?: error("failed to open resource $name")).use(block)
     }
 
     fun onStart(block: Engine.() -> Unit) {
@@ -192,6 +311,11 @@ class Engine(title: String) : AutoCloseable, Runnable {
 
         glfwTerminate()
         glfwSetErrorCallback(null)?.free()
+
+        for (plugin in plugins)
+            when (val loader = plugin.loader) {
+                is AutoCloseable -> loader.close()
+            }
     }
 }
 

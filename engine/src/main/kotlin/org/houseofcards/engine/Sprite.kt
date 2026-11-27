@@ -11,7 +11,7 @@ import java.nio.ByteBuffer
 import javax.imageio.ImageIO
 
 @JsonSerializable
-data class SpriteMetadata(
+data class DrawableDescriptor(
     @all:JsonProperty
     val name: String,
     @all:JsonProperty
@@ -54,14 +54,13 @@ class Sprite(
 
         fun load(
             engine: Engine,
-            drawable: String,
+            name: String,
         ): Sprite {
-            val resource = engine.resource("drawable.$drawable")
+            val resource = engine.resource<Resource.Drawable>(name)
 
-            val metadata: SpriteMetadata
-            when {
+            val descriptor = when {
                 resource.name.endsWith(".png") -> {
-                    metadata = SpriteMetadata(
+                    DrawableDescriptor(
                         resource.name,
                         1,
                         1,
@@ -70,21 +69,19 @@ class Sprite(
 
                 resource.name.endsWith(".json") -> {
                     val json = resource
-                        .open()
-                        .use { parseJson(it.bufferedReader().readText()) }
+                        .open { parseJson(it.bufferedReader().readText()) }
 
-                    metadata = json.fromJson<SpriteMetadata>()
+                    json.fromJson<DrawableDescriptor>()
                 }
 
-                else -> error("invalid drawable $drawable")
+                else -> error("invalid drawable $name")
             }
 
             val image = engine
-                .open(metadata.name)
-                .use { ImageIO.read(it) }
+                .open(descriptor.name) { ImageIO.read(it) }
 
-            val frameWidth = image.width / metadata.cols.coerceAtLeast(1)
-            val frameHeight = image.height / metadata.rows.coerceAtLeast(1)
+            val frameWidth = image.width / descriptor.cols.coerceAtLeast(1)
+            val frameHeight = image.height / descriptor.rows.coerceAtLeast(1)
 
             val frameU = frameWidth.toFloat() / image.width.toFloat()
             val frameV = frameHeight.toFloat() / image.height.toFloat()
@@ -128,8 +125,8 @@ class Sprite(
             }
 
             val frames = buildList {
-                for (col in 0 until metadata.cols) {
-                    for (row in 0 until metadata.rows) {
+                for (col in 0 until descriptor.cols) {
+                    for (row in 0 until descriptor.rows) {
                         val left = col * frameU
                         val top = row * frameV
                         val right = left + frameU

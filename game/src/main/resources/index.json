@@ -1,278 +1,99 @@
 {
-  "drawable.cursor": {
-    "name": "drawable/cursor.png"
-  },
-  "drawable.cursor.01": {
-    "name": "drawable/cursor01.png"
-  },
-  "drawable.cursor.02": {
-    "name": "drawable/cursor02.png"
-  },
-  "drawable.cursor.03": {
-    "name": "drawable/cursor03.png"
-  },
-  "drawable.cursor.04": {
-    "name": "drawable/cursor04.png"
-  },
-  "drawable.cursor.05": {
-    "name": "drawable/cursor05.png"
-  },
-  "drawable.cursor.06": {
-    "name": "drawable/cursor06.png"
-  },
-  "drawable.cursor.07": {
-    "name": "drawable/cursor07.png"
-  },
-  "drawable.cursor.08": {
-    "name": "drawable/cursor08.png"
-  },
-  "drawable.cursor.09": {
-    "name": "drawable/cursor09.png"
-  },
-  "drawable.cursor.10": {
-    "name": "drawable/cursor10.png"
-  },
-  "drawable.cursor.11": {
-    "name": "drawable/cursor11.png"
-  },
-  "drawable.cursor.12": {
-    "name": "drawable/cursor12.png"
-  },
-  "drawable.cursor.13": {
-    "name": "drawable/cursor13.png"
-  },
-  "drawable.cursor.14": {
-    "name": "drawable/cursor14.png"
-  },
-  "drawable.cursor.15": {
-    "name": "drawable/cursor15.png"
-  },
-  "drawable.cursor.16": {
-    "name": "drawable/cursor16.png"
-  },
-  "drawable.cursor.17": {
-    "name": "drawable/cursor17.png"
-  },
-  "drawable.cursor.18": {
-    "name": "drawable/cursor18.png"
-  },
-  "drawable.cursor.19": {
-    "name": "drawable/cursor19.png"
-  },
-  "drawable.cursor.20": {
-    "name": "drawable/cursor20.png"
-  },
-  "drawable.cursor.21": {
-    "name": "drawable/cursor21.png"
-  },
-  "drawable.cursor.22": {
-    "name": "drawable/cursor22.png"
-  },
-  "drawable.cursor.23": {
-    "name": "drawable/cursor23.png"
-  },
-  "drawable.cursor.24": {
-    "name": "drawable/cursor24.png"
-  },
-  "drawable.cursor.25": {
-    "name": "drawable/cursor25.png"
-  },
-  "drawable.earth": {
-    "name": "drawable/earth.png"
-  },
-  "drawable.fire.01": {
-    "name": "drawable/fire01.json"
-  },
-  "drawable.fire.02": {
-    "name": "drawable/fire02.json"
-  },
-  "drawable.fire.03": {
-    "name": "drawable/fire03.json"
-  },
-  "drawable.leather": {
-    "name": "drawable/leather.png"
-  },
-  "drawable.logo": {
-    "name": "drawable/logo.png"
-  },
-  "drawable.oak": {
-    "name": "drawable/oak.png"
-  },
-  "drawable.oak-ao": {
-    "name": "drawable/oak-ao.png"
-  },
-  "drawable.oak-d": {
-    "name": "drawable/oak-d.png"
-  },
-  "drawable.oak-n": {
-    "name": "drawable/oak-n.png"
-  },
-  "drawable.oak-s": {
-    "name": "drawable/oak-s.png"
-  },
-  "drawable.player.attack": {
-    "name": "drawable/player/attack.json"
-  },
-  "drawable.player.attack2": {
-    "name": "drawable/player/attack2.json"
-  },
-  "drawable.player.attack2-no-movement": {
-    "name": "drawable/player/attack2-no-movement.json"
-  },
-  "drawable.player.attack-combo2-hit": {
-    "name": "drawable/player/attack-combo2-hit.json"
-  },
-  "drawable.player.attack-combo-no-movement": {
-    "name": "drawable/player/attack-combo-no-movement.json"
-  },
-  "drawable.player.attack-no-movement": {
-    "name": "drawable/player/attack-no-movement.json"
-  },
-  "drawable.player.crouch": {
-    "name": "drawable/player/crouch.json"
-  },
-  "drawable.player.crouch-attack": {
-    "name": "drawable/player/crouch-attack.json"
-  },
-  "drawable.player.crouch-full": {
-    "name": "drawable/player/crouch-full.json"
-  },
-  "drawable.player.crouch-transition": {
-    "name": "drawable/player/crouch-transition.json"
-  },
-  "drawable.player.crouch-walk": {
-    "name": "drawable/player/crouch-walk.json"
-  },
-  "drawable.player.dash": {
-    "name": "drawable/player/dash.json"
-  },
-  "drawable.player.death": {
-    "name": "drawable/player/death.json"
-  },
-  "drawable.player.death-no-movement": {
-    "name": "drawable/player/death-no-movement.json"
-  },
-  "drawable.player.fall": {
-    "name": "drawable/player/fall.json"
-  },
-  "drawable.player.hit": {
-    "name": "drawable/player/hit.json"
-  },
-  "drawable.player.idle": {
-    "name": "drawable/player/idle.json"
-  },
-  "drawable.player.jump": {
-    "name": "drawable/player/jump.json"
-  },
-  "drawable.player.jump-fall-in-between": {
-    "name": "drawable/player/jump-fall-in-between.json"
-  },
-  "drawable.player.roll": {
-    "name": "drawable/player/roll.json"
-  },
-  "drawable.player.run": {
-    "name": "drawable/player/run.json"
-  },
-  "drawable.player.slide": {
-    "name": "drawable/player/slide.json"
-  },
-  "drawable.player.slide-full": {
-    "name": "drawable/player/slide-full.json"
-  },
-  "drawable.player.slide-transition-end": {
-    "name": "drawable/player/slide-transition-end.json"
-  },
-  "drawable.player.slide-transition-start": {
-    "name": "drawable/player/slide-transition-start.json"
-  },
-  "drawable.player.turn-around": {
-    "name": "drawable/player/turn-around.json"
-  },
-  "drawable.player.wall-climb": {
-    "name": "drawable/player/wall-climb.json"
-  },
-  "drawable.player.wall-climb-no-movement": {
-    "name": "drawable/player/wall-climb-no-movement.json"
-  },
-  "drawable.player.wall-hang": {
-    "name": "drawable/player/wall-hang.json"
-  },
-  "drawable.player.wall-slide": {
-    "name": "drawable/player/wall-slide.json"
-  },
-  "font.astro-space": {
-    "name": "font/astro-space.ttf"
-  },
-  "font.battlestar": {
-    "name": "font/battlestar.ttf"
-  },
-  "font.cursed-timer": {
-    "name": "font/cursed-timer.ttf"
-  },
-  "font.evidence": {
-    "name": "font/evidence.ttf"
-  },
-  "font.excluded": {
-    "name": "font/excluded.ttf"
-  },
-  "font.excluded-italic": {
-    "name": "font/excluded-italic.ttf"
-  },
-  "font.gothic3": {
-    "name": "font/gothic3.ttf"
-  },
-  "font.hybrid-bold": {
-    "name": "font/hybrid-bold.ttf"
-  },
-  "font.hybrid-outline": {
-    "name": "font/hybrid-outline.ttf"
-  },
-  "font.hyperspeed": {
-    "name": "font/hyperspeed.ttf"
-  },
-  "font.kosova": {
-    "name": "font/kosova.ttf"
-  },
-  "font.montserrat": {
-    "name": "font/montserrat.ttf"
-  },
-  "font.potra": {
-    "name": "font/potra.ttf"
-  },
-  "font.satella-regular": {
-    "name": "font/satella-regular.ttf"
-  },
-  "hero.project-management": {
-    "name": "hero/project-management.json"
-  },
-  "locale.de-DE": {
-    "name": "locale/de-DE.json"
-  },
-  "locale.en-US": {
-    "name": "locale/en-US.json"
-  },
-  "music.scratching-teeth": {
-    "name": "music/scratching-teeth.mp3"
-  },
-  "object.cube": {
-    "name": "object/cube.obj"
-  },
-  "object.plane": {
-    "name": "object/plane.obj"
-  },
-  "shader.flat.fragment": {
-    "name": "shader/flat.fragment.glsl"
-  },
-  "shader.font.fragment": {
-    "name": "shader/font.fragment.glsl"
-  },
-  "shader.font.vertex": {
-    "name": "shader/font.vertex.glsl"
-  },
-  "shader.primary.fragment": {
-    "name": "shader/primary.fragment.glsl"
-  },
-  "shader.primary.vertex": {
-    "name": "shader/primary.vertex.glsl"
-  }
+  "resources": [
+    "audio/scratching-teeth.mp3",
+    "data/project-management.json",
+    "drawable/cursor.png",
+    "drawable/cursor/cursor01.png",
+    "drawable/cursor/cursor02.png",
+    "drawable/cursor/cursor03.png",
+    "drawable/cursor/cursor04.png",
+    "drawable/cursor/cursor05.png",
+    "drawable/cursor/cursor06.png",
+    "drawable/cursor/cursor07.png",
+    "drawable/cursor/cursor08.png",
+    "drawable/cursor/cursor09.png",
+    "drawable/cursor/cursor10.png",
+    "drawable/cursor/cursor11.png",
+    "drawable/cursor/cursor12.png",
+    "drawable/cursor/cursor13.png",
+    "drawable/cursor/cursor14.png",
+    "drawable/cursor/cursor15.png",
+    "drawable/cursor/cursor16.png",
+    "drawable/cursor/cursor17.png",
+    "drawable/cursor/cursor18.png",
+    "drawable/cursor/cursor19.png",
+    "drawable/cursor/cursor20.png",
+    "drawable/cursor/cursor21.png",
+    "drawable/cursor/cursor22.png",
+    "drawable/cursor/cursor23.png",
+    "drawable/cursor/cursor24.png",
+    "drawable/cursor/cursor25.png",
+    "drawable/earth.png",
+    "drawable/fire/fire01.json",
+    "drawable/fire/fire02.json",
+    "drawable/fire/fire03.json",
+    "drawable/leather.png",
+    "drawable/logo.png",
+    "drawable/oak.png",
+    "drawable/oak-ao.png",
+    "drawable/oak-d.png",
+    "drawable/oak-n.png",
+    "drawable/oak-s.png",
+    "drawable/player/attack.json",
+    "drawable/player/attack2.json",
+    "drawable/player/attack2-no-movement.json",
+    "drawable/player/attack-combo2-hit.json",
+    "drawable/player/attack-combo-no-movement.json",
+    "drawable/player/attack-no-movement.json",
+    "drawable/player/crouch.json",
+    "drawable/player/crouch-attack.json",
+    "drawable/player/crouch-full.json",
+    "drawable/player/crouch-transition.json",
+    "drawable/player/crouch-walk.json",
+    "drawable/player/dash.json",
+    "drawable/player/death.json",
+    "drawable/player/death-no-movement.json",
+    "drawable/player/fall.json",
+    "drawable/player/hit.json",
+    "drawable/player/idle.json",
+    "drawable/player/jump.json",
+    "drawable/player/jump-fall-in-between.json",
+    "drawable/player/roll.json",
+    "drawable/player/run.json",
+    "drawable/player/slide.json",
+    "drawable/player/slide-full.json",
+    "drawable/player/slide-transition-end.json",
+    "drawable/player/slide-transition-start.json",
+    "drawable/player/turn-around.json",
+    "drawable/player/wall-climb.json",
+    "drawable/player/wall-climb-no-movement.json",
+    "drawable/player/wall-hang.json",
+    "drawable/player/wall-slide.json",
+    "font/astro-space.ttf",
+    "font/battlestar.ttf",
+    "font/cursed-timer.ttf",
+    "font/evidence.ttf",
+    "font/excluded.ttf",
+    "font/excluded-italic.ttf",
+    "font/gothic3.ttf",
+    "font/hybrid-bold.ttf",
+    "font/hybrid-outline.ttf",
+    "font/hyperspeed.ttf",
+    "font/kosova.ttf",
+    "font/montserrat.ttf",
+    "font/potra.ttf",
+    "font/satella-regular.ttf",
+    "locale/de-DE.json",
+    "locale/en-US.json",
+    "object/cube.json",
+    "object/plane.json",
+    "pipeline/flat.json",
+    "pipeline/font.json",
+    "pipeline/primary.json",
+    "shader/flat-fragment.json",
+    "shader/font-fragment.json",
+    "shader/font-vertex.json",
+    "shader/primary-fragment.json",
+    "shader/primary-vertex.json"
+  ]
 }

@@ -1,0 +1,4 @@
+{
+  "name": "shader/flat-fragment.glsl",
+  "stage": "fragment"
+}

@@ -1,0 +1,53 @@
+{
+  "shaders": [
+    "primary-vertex",
+    "primary-fragment"
+  ],
+  "layout": [
+    {
+      "name": "position",
+      "size": 3,
+      "type": "float"
+    },
+    {
+      "name": "texture",
+      "size": 2,
+      "type": "float"
+    },
+    {
+      "name": "normal",
+      "size": 3,
+      "type": "float"
+    }
+  ],
+  "uniform": {
+    "u_model": {
+      "type": "mat4",
+      "use": "$model"
+    },
+    "u_view": {
+      "type": "mat4",
+      "use": "$view"
+    },
+    "u_projection": {
+      "type": "mat4",
+      "use": "$projection"
+    },
+    "u_bound": {
+      "type": "boolean",
+      "use": "$bound"
+    },
+    "u_color": {
+      "type": "vec4",
+      "use": "$color"
+    }
+  },
+  "binding": [
+    {
+      "name": "s_texture",
+      "type": "sampler",
+      "binding": 0,
+      "use": "$texture"
+    }
+  ]
+}

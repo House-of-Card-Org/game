@@ -668,80 +668,99 @@ private fun valueFromJson(name: String, node: JsonNode, type: KType): Any? {
             else -> error("node '$name' (${node::class}) was expected to be ${JsonObjectNode::class}")
         }
 
-        is KClass<*> if klass.hasAnnotation<JsonSerializable>() -> when (node) {
-            is JsonObjectNode -> {
-                when (val constructor = klass.primaryConstructor) {
-                    null -> {
-                        val instance = klass.createInstance()
+        is KClass<*> if klass.isSubclassOf(Enum::class) -> when (node) {
+            is JsonStringNode -> {
+                val entries = klass.java.enumConstants
+                val name = node.value
+                    .lowercase()
+                    .replace(' ', '_')
+                    .replace('-', '_')
 
-                        for (property in klass.memberProperties) {
-                            if (property !is KMutableProperty<*>) continue
-
-                            val annotation = property.findAnnotation<JsonProperty>() ?: continue
-                            val propertyName = annotation.value.ifBlank { property.name }
-
-                            val subnode = node[propertyName]
-                            val value = when (annotation.from) {
-                                FromJsonConverter::class -> {
-                                    valueFromJson(
-                                        "$name.${propertyName}",
-                                        subnode,
-                                        property.returnType,
-                                    )
-                                }
-
-                                else -> {
-                                    val instance = annotation.from.createInstance()
-                                    instance(subnode)
-                                }
-                            }
-
-                            property.setter.call(instance, value)
-                        }
-
-                        instance
-                    }
-
-                    else -> {
-                        val args = mutableMapOf<KParameter, Any?>()
-
-                        for (parameter in constructor.parameters) {
-                            val annotation = parameter.findAnnotation<JsonProperty>()
-                            val parameterName = when {
-                                annotation == null -> parameter.name
-                                else -> annotation.value.ifBlank { parameter.name }
-                            } ?: continue
-
-                            val subnode = node[parameterName]
-
-                            if (parameter.isOptional && subnode is JsonNullNode) {
-                                continue
-                            }
-
-                            val value = when (annotation?.from) {
-                                null, FromJsonConverter::class -> {
-                                    valueFromJson(
-                                        "$name.${parameterName}",
-                                        subnode,
-                                        parameter.type,
-                                    )
-                                }
-
-                                else -> {
-                                    val instance = annotation.from.createInstance()
-                                    instance(subnode)
-                                }
-                            }
-
-                            args[parameter] = value
-                        }
-
-                        constructor.callBy(args)
-                    }
-                }
+                entries.first { it.toString().lowercase() == name }
             }
 
-            else -> error("node '$name' (${node::class}) was expected to be ${JsonObjectNode::class}")
+            else -> error("node '$name' (${node::class}) was expected to be ${JsonStringNode::class}")
+        }
+
+        is KClass<*> if klass.hasAnnotation<JsonSerializable>() -> when (val constructor = klass.primaryConstructor) {
+            null -> {
+                val instance = klass.createInstance()
+
+                val properties = klass.memberProperties
+
+                for (property in properties) {
+                    if (property !is KMutableProperty<*>) continue
+
+                    val annotation = property.findAnnotation<JsonProperty>() ?: continue
+                    val propertyName = annotation.value.ifBlank { property.name }
+
+                    val subnode = when {
+                        annotation.primary -> node
+                        node is JsonObjectNode -> node[propertyName]
+                        else -> error("node '$name' (${node::class}) was expected to be ${JsonObjectNode::class}")
+                    }
+
+                    val value = when (annotation.from) {
+                        FromJsonConverter::class -> {
+                            valueFromJson(
+                                "$name.${propertyName}",
+                                subnode,
+                                property.returnType,
+                            )
+                        }
+
+                        else -> {
+                            val instance = annotation.from.createInstance()
+                            instance(subnode)
+                        }
+                    }
+
+                    property.setter.call(instance, value)
+                }
+
+                instance
+            }
+
+            else -> {
+                val args = mutableMapOf<KParameter, Any?>()
+
+                for (parameter in constructor.parameters) {
+                    val annotation = parameter.findAnnotation<JsonProperty>()
+                    val parameterName = when {
+                        annotation == null -> parameter.name
+                        else -> annotation.value.ifBlank { parameter.name }
+                    } ?: continue
+
+                    val subnode = when {
+                        annotation != null && annotation.primary -> node
+                        node is JsonObjectNode -> node[parameterName]
+                        else -> error("node '$name' (${node::class}) was expected to be ${JsonObjectNode::class}")
+                    }
+
+                    if (parameter.isOptional && subnode is JsonNullNode) {
+                        continue
+                    }
+
+                    val value = when (annotation?.from) {
+                        null, FromJsonConverter::class -> {
+                            valueFromJson(
+                                "$name.${parameterName}",
+                                subnode,
+                                parameter.type,
+                            )
+                        }
+
+                        else -> {
+                            val instance = annotation.from.createInstance()
+                            instance(subnode)
+                        }
+                    }
+
+                    args[parameter] = value
+                }
+
+                constructor.callBy(args)
+            }
         }
 
         else -> error("conversion from node '$name' (${node::class}) to type '$type' is not implemented")
@@ -782,21 +801,47 @@ fun valueToJson(value: Any?): JsonNode {
         }
 
         else -> when {
-            klass.hasAnnotation<JsonSerializable>() -> jsonObject {
-                for (property in klass.memberProperties) {
-                    val annotation = property.findAnnotation<JsonProperty>() ?: continue
-                    val propertyName = annotation.value.ifBlank { property.name }
+            klass.hasAnnotation<JsonSerializable>() -> {
+                val properties = klass.memberProperties
+                val primary = properties
+                    .mapNotNull { it.findAnnotation<JsonProperty>()?.let { a -> it to a } }
+                    .filter { it.second.primary }
 
-                    val propertyValue = property.getter.call(value)
+                when {
+                    primary.size == 1 -> {
+                        val (property, annotation) = primary.first()
 
-                    this[propertyName] = when (annotation.to) {
-                        ToJsonConverter::class -> {
-                            valueToJson(propertyValue)
+                        val propertyValue = property.getter.call(value)
+
+                        when (annotation.to) {
+                            ToJsonConverter::class -> {
+                                valueToJson(propertyValue)
+                            }
+
+                            else -> {
+                                val instance = annotation.to.createInstance() as ToJsonConverter<Any?>
+                                instance(propertyValue)
+                            }
                         }
+                    }
 
-                        else -> {
-                            val instance = annotation.to.createInstance() as ToJsonConverter<Any?>
-                            instance(propertyValue)
+                    else -> jsonObject {
+                        for (property in klass.memberProperties) {
+                            val annotation = property.findAnnotation<JsonProperty>() ?: continue
+                            val propertyName = annotation.value.ifBlank { property.name }
+
+                            val propertyValue = property.getter.call(value)
+
+                            this[propertyName] = when (annotation.to) {
+                                ToJsonConverter::class -> {
+                                    valueToJson(propertyValue)
+                                }
+
+                                else -> {
+                                    val instance = annotation.to.createInstance() as ToJsonConverter<Any?>
+                                    instance(propertyValue)
+                                }
+                            }
                         }
                     }
                 }
@@ -822,6 +867,7 @@ annotation class JsonSerializable
 @Target(AnnotationTarget.VALUE_PARAMETER, AnnotationTarget.PROPERTY)
 annotation class JsonProperty(
     val value: String = "",
+    val primary: Boolean = false,
     val from: KClass<FromJsonConverter<*>> = FromJsonConverter::class,
     val to: KClass<ToJsonConverter<*>> = ToJsonConverter::class,
 )
