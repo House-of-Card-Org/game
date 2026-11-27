@@ -146,9 +146,9 @@ data class UiScrollIndicator(
 }
 
 enum class Interaction {
-    None,
-    Weak,
-    Strong,
+    NONE,
+    WEAK,
+    STRONG,
 }
 
 object Layout {
@@ -201,9 +201,9 @@ object Layout {
                 id,
             )
             return when (interaction) {
-                Interaction.None -> continue
-                Interaction.Weak -> false
-                Interaction.Strong -> true
+                Interaction.NONE -> continue
+                Interaction.WEAK -> false
+                Interaction.STRONG -> true
             }
         }
 
@@ -231,9 +231,9 @@ object Layout {
                 id,
             )
             return when (interaction) {
-                Interaction.None -> continue
-                Interaction.Weak -> false
-                Interaction.Strong -> true
+                Interaction.NONE -> continue
+                Interaction.WEAK -> false
+                Interaction.STRONG -> true
             }
         }
 
@@ -299,8 +299,8 @@ object Layout {
 
         val contentAvailable = when (layout) {
             is UiScrollLayout -> when (layout.direction) {
-                UiDirection.Horizontal -> Vector2f(Float.POSITIVE_INFINITY, innerAvailable.y)
-                UiDirection.Vertical -> Vector2f(innerAvailable.x, Float.POSITIVE_INFINITY)
+                UiDirection.HORIZONTAL -> Vector2f(Float.POSITIVE_INFINITY, innerAvailable.y)
+                UiDirection.VERTICAL -> Vector2f(innerAvailable.x, Float.POSITIVE_INFINITY)
             }
 
             else -> innerAvailable
@@ -496,10 +496,10 @@ object Layout {
         id: EntityId,
     ): Interaction {
         if (!state.enable(id))
-            return Interaction.None
+            return Interaction.NONE
 
         val layout = data.component<UiLayout>(id)
-            ?: return Interaction.None
+            ?: return Interaction.NONE
 
         val clip = clip(layout, parentClip)
 
@@ -513,7 +513,7 @@ object Layout {
             )
 
             when (interaction) {
-                Interaction.Strong -> return interaction
+                Interaction.STRONG -> return interaction
                 else -> continue
             }
         }
@@ -523,8 +523,8 @@ object Layout {
 
         val component = data.component<UiButton>(id)
             ?: return if (hovered && data.component<UiDrawable>(id) != null)
-                Interaction.Weak
-            else Interaction.None
+                Interaction.WEAK
+            else Interaction.NONE
 
         val pre = component.getPressed()
 
@@ -536,8 +536,8 @@ object Layout {
         }
 
         return if (hovered)
-            Interaction.Strong
-        else Interaction.None
+            Interaction.STRONG
+        else Interaction.NONE
     }
 
     context(
@@ -552,10 +552,10 @@ object Layout {
         id: EntityId,
     ): Interaction {
         if (!state.enable(id))
-            return Interaction.None
+            return Interaction.NONE
 
         val layout = data.component<UiLayout>(id)
-            ?: return Interaction.None
+            ?: return Interaction.NONE
 
         val clip = clip(layout, parentClip)
 
@@ -567,7 +567,7 @@ object Layout {
                 id,
             )
             when (interaction) {
-                Interaction.Strong -> return interaction
+                Interaction.STRONG -> return interaction
                 else -> continue
             }
         }
@@ -576,22 +576,22 @@ object Layout {
 
         if (layout !is UiScrollLayout)
             return if (hovered && data.component<UiDrawable>(id) != null)
-                Interaction.Weak
-            else Interaction.None
+                Interaction.WEAK
+            else Interaction.NONE
 
         if (!hovered)
-            return Interaction.None
+            return Interaction.NONE
 
         val value = when (layout.direction) {
-            UiDirection.Horizontal -> delta.x
-            UiDirection.Vertical -> delta.y
+            UiDirection.HORIZONTAL -> delta.x
+            UiDirection.VERTICAL -> delta.y
         }
 
         val speed = 40.0f
 
         layout.setScroll((layout.getScroll() - value * speed).coerceIn(0.0f, layout.getMaxScroll()))
 
-        return Interaction.Strong
+        return Interaction.STRONG
     }
 
     context(
@@ -684,12 +684,12 @@ object Layout {
         val content: Float
 
         when (layout.direction) {
-            UiDirection.Horizontal -> {
+            UiDirection.HORIZONTAL -> {
                 viewport = layout.getSize().x
                 content = layout.getContentSize().x
             }
 
-            UiDirection.Vertical -> {
+            UiDirection.VERTICAL -> {
                 viewport = layout.getSize().y
                 content = layout.getContentSize().y
             }
@@ -708,7 +708,7 @@ object Layout {
         val offset = (viewport - thumbLength) * progress
 
         return when (layout.direction) {
-            UiDirection.Horizontal -> UiScrollIndicator(
+            UiDirection.HORIZONTAL -> UiScrollIndicator(
                 position = Vector2f(
                     layout.getPosition().x + offset,
                     layout.getPosition().y + layout.getSize().y - layout.indicatorSize,
@@ -727,7 +727,7 @@ object Layout {
                 ),
             )
 
-            UiDirection.Vertical -> UiScrollIndicator(
+            UiDirection.VERTICAL -> UiScrollIndicator(
                 position = Vector2f(
                     layout.getPosition().x + layout.getSize().x - layout.indicatorSize,
                     layout.getPosition().y + offset,

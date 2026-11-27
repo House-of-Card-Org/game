@@ -8,7 +8,6 @@ import org.lwjgl.glfw.Callbacks.glfwFreeCallbacks
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.opengl.GL
 import org.lwjgl.system.MemoryUtil.NULL
-import kotlin.math.floor
 
 class Window : AutoCloseable {
 
@@ -184,7 +183,24 @@ class Window : AutoCloseable {
         invScale.set(1.0f / x, 1.0f / y)
     }
 
-    constructor(width: Int, height: Int, title: String) {
+    constructor(
+        width: Int,
+        height: Int,
+        title: String,
+        fill: Boolean = false,
+    ) : this(
+        width,
+        height,
+        title,
+        if (fill) glfwGetPrimaryMonitor() else NULL,
+    )
+
+    constructor(
+        width: Int,
+        height: Int,
+        title: String,
+        monitor: Long,
+    ) {
         glfwDefaultWindowHints()
         glfwWindowHint(GLFW_VISIBLE, GLFW_FALSE)
         glfwWindowHint(GLFW_RESIZABLE, GLFW_TRUE)
@@ -196,20 +212,25 @@ class Window : AutoCloseable {
         glfwWindowHint(GLFW_SAMPLES, 4)
         glfwWindowHint(GLFW_SCALE_FRAMEBUFFER, GLFW_TRUE)
 
-        window = glfwCreateWindow(width, height, title, NULL, NULL)
+        window = glfwCreateWindow(width, height, title, monitor, NULL)
         require(window != NULL)
 
         glfwSetInputMode(window, GLFW_STICKY_KEYS, GLFW_TRUE)
         glfwSetInputMode(window, GLFW_LOCK_KEY_MODS, GLFW_TRUE)
 
+        val width = IntArray(1)
+        val height = IntArray(1)
+        glfwGetFramebufferSize(window, width, height)
+
+        setSize(
+            width[0],
+            height[0],
+        )
+
         val scaleX = FloatArray(1)
         val scaleY = FloatArray(1)
         glfwGetWindowContentScale(window, scaleX, scaleY)
 
-        setSize(
-            floor(width * scaleX[0]).toInt(),
-            floor(height * scaleY[0]).toInt(),
-        )
         setScale(
             scaleX[0],
             scaleY[0],

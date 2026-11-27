@@ -5,19 +5,19 @@ import org.lwjgl.opengl.GL45.*
 class GlVertexArray : AutoCloseable {
 
     enum class Type(val value: Int) {
-        Byte(GL_BYTE),
-        Short(GL_SHORT),
-        Int(GL_INT),
-        Fixed(GL_FIXED),
-        Float(GL_FLOAT),
-        Half(GL_HALF_FLOAT),
-        Double(GL_DOUBLE),
-        UnsignedByte(GL_UNSIGNED_BYTE),
-        UnsignedShort(GL_UNSIGNED_SHORT),
-        UnsignedInt(GL_UNSIGNED_INT),
-        Int2101010Rev(GL_INT_2_10_10_10_REV),
-        UnsignedInt2101010Rev(GL_UNSIGNED_INT_2_10_10_10_REV),
-        UnsignedInt10F11F11FRev(GL_UNSIGNED_INT_10F_11F_11F_REV),
+        BYTE(GL_BYTE),
+        SHORT(GL_SHORT),
+        INT(GL_INT),
+        FIXED(GL_FIXED),
+        FLOAT(GL_FLOAT),
+        HALF(GL_HALF_FLOAT),
+        DOUBLE(GL_DOUBLE),
+        UNSIGNED_BYTE(GL_UNSIGNED_BYTE),
+        UNSIGNED_SHORT(GL_UNSIGNED_SHORT),
+        UNSIGNED_INT(GL_UNSIGNED_INT),
+        INT_2_10_10_10_REV(GL_INT_2_10_10_10_REV),
+        UNSIGNED_INT_2_10_10_10_REV(GL_UNSIGNED_INT_2_10_10_10_REV),
+        UNSIGNED_INT_10F_11F_11F_REV(GL_UNSIGNED_INT_10F_11F_11F_REV),
     }
 
     private val handles = IntArray(1)

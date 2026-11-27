@@ -35,6 +35,11 @@ class MApplicationState(
         }
     }
 
+    val inRun: Boolean
+        get() = run != null
+    val inRound: Boolean
+        get() = round != null
+
     fun store() {
         store(this)
     }

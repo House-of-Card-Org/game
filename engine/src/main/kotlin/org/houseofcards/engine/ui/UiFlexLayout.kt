@@ -25,11 +25,11 @@ class UiFlexLayout(override val entity: EntityId) : UiLayout {
 
     override var padding: UiInset = UiInset()
 
-    var direction: UiDirection = UiDirection.Horizontal
+    var direction: UiDirection = UiDirection.HORIZONTAL
     var gap: Float = 0.0f
 
-    var align: UiAlign = UiAlign.Start
-    var justify: UiAlign = UiAlign.Start
+    var align: UiAlign = UiAlign.START
+    var justify: UiAlign = UiAlign.START
 
     override val desiredSize = listOf(this, "desiredSize")
     override val position = listOf(this, "position")
@@ -45,8 +45,8 @@ class UiFlexLayout(override val entity: EntityId) : UiLayout {
         available: Vector2f,
     ): Vector2f {
         val (c0, c1) = when (direction) {
-            UiDirection.Horizontal -> 0 to 1
-            UiDirection.Vertical -> 1 to 0
+            UiDirection.HORIZONTAL -> 0 to 1
+            UiDirection.VERTICAL -> 1 to 0
         }
 
         val size = Vector2f()
@@ -76,7 +76,7 @@ class UiFlexLayout(override val entity: EntityId) : UiLayout {
         if (layouts.isEmpty()) return
 
         when (direction) {
-            UiDirection.Horizontal -> arrangeHorizontal(
+            UiDirection.HORIZONTAL -> arrangeHorizontal(
                 layouts,
                 innerPosition,
                 innerAvailable,
@@ -85,7 +85,7 @@ class UiFlexLayout(override val entity: EntityId) : UiLayout {
                 align,
             )
 
-            UiDirection.Vertical -> arrangeVertical(
+            UiDirection.VERTICAL -> arrangeVertical(
                 layouts,
                 innerPosition,
                 innerAvailable,
@@ -151,10 +151,10 @@ class UiFlexLayout(override val entity: EntityId) : UiLayout {
         val freeSpace = (innerAvailable.x - occupiedWidth).coerceAtLeast(0.0f)
 
         val (offset, spacing) = when (justify) {
-            UiAlign.Start -> 0.0f to gap
-            UiAlign.Center -> (freeSpace / 2.0f) to gap
-            UiAlign.End -> freeSpace to gap
-            UiAlign.SpaceBetween -> 0.0f to when (layouts.size) {
+            UiAlign.START -> 0.0f to gap
+            UiAlign.CENTER -> (freeSpace / 2.0f) to gap
+            UiAlign.END -> freeSpace to gap
+            UiAlign.SPACE_BETWEEN -> 0.0f to when (layouts.size) {
                 1 -> gap
                 else -> gap + freeSpace / (layouts.size - 1)
             }
@@ -175,9 +175,9 @@ class UiFlexLayout(override val entity: EntityId) : UiLayout {
             )
 
             val yOffset = when (align) {
-                UiAlign.Start, UiAlign.SpaceBetween -> 0.0f
-                UiAlign.Center -> (innerAvailable.y - height) / 2.0f
-                UiAlign.End -> innerAvailable.y - height
+                UiAlign.START, UiAlign.SPACE_BETWEEN -> 0.0f
+                UiAlign.CENTER -> (innerAvailable.y - height) / 2.0f
+                UiAlign.END -> innerAvailable.y - height
             }
 
             Layout.arrange(
@@ -245,10 +245,10 @@ class UiFlexLayout(override val entity: EntityId) : UiLayout {
         val freeSpace = (innerAvailable.y - occupiedHeight).coerceAtLeast(0.0f)
 
         val (offset, spacing) = when (justify) {
-            UiAlign.Start -> 0.0f to gap
-            UiAlign.Center -> (freeSpace / 2.0f) to gap
-            UiAlign.End -> freeSpace to gap
-            UiAlign.SpaceBetween -> 0.0f to when (layouts.size) {
+            UiAlign.START -> 0.0f to gap
+            UiAlign.CENTER -> (freeSpace / 2.0f) to gap
+            UiAlign.END -> freeSpace to gap
+            UiAlign.SPACE_BETWEEN -> 0.0f to when (layouts.size) {
                 1 -> gap
                 else -> gap + freeSpace / (layouts.size - 1)
             }
@@ -269,9 +269,9 @@ class UiFlexLayout(override val entity: EntityId) : UiLayout {
             )
 
             val xOffset = when (align) {
-                UiAlign.Start, UiAlign.SpaceBetween -> 0.0f
-                UiAlign.Center -> (innerAvailable.x - width) / 2.0f
-                UiAlign.End -> innerAvailable.x - width
+                UiAlign.START, UiAlign.SPACE_BETWEEN -> 0.0f
+                UiAlign.CENTER -> (innerAvailable.x - width) / 2.0f
+                UiAlign.END -> innerAvailable.x - width
             }
 
             Layout.arrange(

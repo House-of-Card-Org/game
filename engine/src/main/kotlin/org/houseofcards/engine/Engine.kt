@@ -4,6 +4,7 @@ import org.houseofcards.engine.gl.GlProgram
 import org.houseofcards.engine.plugin.PluginClassLoader
 import org.houseofcards.engine.plugin.PluginData
 import org.houseofcards.engine.plugin.PluginDescriptor
+import org.houseofcards.engine.resource.Resource
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.glfw.GLFWErrorCallback
 import java.io.InputStream
@@ -75,7 +76,7 @@ class Engine(title: String) : AutoCloseable, Runnable {
         println(glfwGetPlatform())
         println(glfwGetVersionString())
 
-        window = Window(1200, 800, title)
+        window = Window(1200, 800, title, true)
 
         val plugins = mutableListOf<PluginData>()
         val instances = mutableListOf<Plugin>()
@@ -176,14 +177,6 @@ class Engine(title: String) : AutoCloseable, Runnable {
         //       +- some-shader.json
         //       +- some-shader.glsl
         //       +- ...
-
-        // class:
-        //  - add classes to class path
-        //  - load classes
-        // resources:
-        //  - read JSON files, add to resource index
-        //  - data, locale: load directly, add to locale and data storage
-        //  - audio, drawable, font, object, pipeline, shader: load and create actual data on demand, add to resource cache
 
         this.plugins = plugins
         this.instances = instances

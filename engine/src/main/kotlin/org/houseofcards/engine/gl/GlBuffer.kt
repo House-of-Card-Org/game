@@ -7,15 +7,15 @@ import java.nio.ByteBuffer
 class GlBuffer : AutoCloseable {
 
     enum class Usage(val value: Int) {
-        StreamDraw(GL_STREAM_DRAW),
-        StreamRead(GL_STREAM_READ),
-        StreamCopy(GL_STREAM_COPY),
-        StaticDraw(GL_STATIC_DRAW),
-        StaticRead(GL_STATIC_READ),
-        StaticCopy(GL_STATIC_COPY),
-        DynamicDraw(GL_DYNAMIC_DRAW),
-        DynamicRead(GL_DYNAMIC_READ),
-        DynamicCopy(GL_DYNAMIC_COPY),
+        STREAM_DRAW(GL_STREAM_DRAW),
+        STREAM_READ(GL_STREAM_READ),
+        STREAM_COPY(GL_STREAM_COPY),
+        STATIC_DRAW(GL_STATIC_DRAW),
+        STATIC_READ(GL_STATIC_READ),
+        STATIC_COPY(GL_STATIC_COPY),
+        DYNAMIC_DRAW(GL_DYNAMIC_DRAW),
+        DYNAMIC_READ(GL_DYNAMIC_READ),
+        DYNAMIC_COPY(GL_DYNAMIC_COPY),
     }
 
     private val handles = IntArray(1)

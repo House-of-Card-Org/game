@@ -1,0 +1,68 @@
+package org.houseofcards.engine.resource
+
+import org.houseofcards.engine.JsonProperty
+import org.houseofcards.engine.JsonSerializable
+
+data class PipelineResource(
+    override val name: String,
+) : Resource {
+    companion object {
+        const val PREFIX = "pipeline"
+    }
+
+    override val key: String = name
+        .replace('/', '.')
+        .substringAfter("$PREFIX.")
+        .substringBeforeLast('.')
+
+    enum class DescriptorType {
+        FLOAT,
+        FLOAT4,
+        FLOAT4X4,
+        SAMPLER,
+    }
+
+    @JsonSerializable
+    data class AttributeDescriptor(
+        @all:JsonProperty
+        val name: String,
+        @all:JsonProperty
+        val size: Int,
+        @all:JsonProperty
+        val type: DescriptorType,
+    )
+
+    @JsonSerializable
+    data class UniformDescriptor(
+        @all:JsonProperty
+        val name: String,
+        @all:JsonProperty
+        val type: DescriptorType,
+        @all:JsonProperty
+        val use: String,
+    )
+
+    @JsonSerializable
+    data class BindingDescriptor(
+        @all:JsonProperty
+        val name: String,
+        @all:JsonProperty
+        val type: DescriptorType,
+        @all:JsonProperty
+        val binding: Int,
+        @all:JsonProperty
+        val use: String,
+    )
+
+    @JsonSerializable
+    data class Descriptor(
+        @all:JsonProperty
+        val stages: List<String>,
+        @all:JsonProperty
+        val layout: List<AttributeDescriptor>,
+        @all:JsonProperty
+        val uniform: Map<String, UniformDescriptor>,
+        @all:JsonProperty
+        val binding: List<BindingDescriptor>,
+    )
+}

@@ -13,13 +13,13 @@ import org.lwjgl.opengl.GL45.glCreateQueries
 class GlQuery(target: Target) : AutoCloseable {
 
     enum class Target(val value: Int) {
-        SamplesPassed(GL_SAMPLES_PASSED),
-        AnySamplesPassed(GL_ANY_SAMPLES_PASSED),
-        AnySamplesPassedConservative(GL_ANY_SAMPLES_PASSED_CONSERVATIVE),
-        TimeElapsed(GL_TIME_ELAPSED),
-        Timestamp(GL_TIMESTAMP),
-        PrimitivesGenerated(GL_PRIMITIVES_GENERATED),
-        TransformFeedbackPrimitivesWritten(GL_TRANSFORM_FEEDBACK_PRIMITIVES_WRITTEN),
+        SAMPLES_PASSED(GL_SAMPLES_PASSED),
+        ANY_SAMPLES_PASSED(GL_ANY_SAMPLES_PASSED),
+        ANY_SAMPLES_PASSED_CONSERVATIVE(GL_ANY_SAMPLES_PASSED_CONSERVATIVE),
+        TIME_ELAPSED(GL_TIME_ELAPSED),
+        TIMESTAMP(GL_TIMESTAMP),
+        PRIMITIVES_GENERATED(GL_PRIMITIVES_GENERATED),
+        TRANSFORM_FEEDBACK_PRIMITIVES_WRITTEN(GL_TRANSFORM_FEEDBACK_PRIMITIVES_WRITTEN),
     }
 
     private val handles = IntArray(1)

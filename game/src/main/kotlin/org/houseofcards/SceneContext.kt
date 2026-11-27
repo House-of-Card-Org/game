@@ -15,21 +15,21 @@ class SceneContext {
 
     lateinit var sprites: Array<Sprite>
 
-    var entry: EntityId? = null
-    var newGame: EntityId? = null
-    var initialCards: EntityId? = null
-    var settings: EntityId? = null
-    var credits: EntityId? = null
+    var entry: EntityId = EntityId.NULL
+    var newGame: EntityId = EntityId.NULL
+    var initialCards: EntityId = EntityId.NULL
+    var settings: EntityId = EntityId.NULL
+    var credits: EntityId = EntityId.NULL
 
-    var exit: EntityId? = null
+    var exit: EntityId = EntityId.NULL
 
-    var active: EntityId? = null
+    var active: EntityId = EntityId.NULL
         private set
 
-    fun active(value: EntityId?) {
+    fun active(value: EntityId) {
         state.reset(data)
-        active?.let { state.enable(it, false) }
-        value?.let { state.enable(it, true) }
+        state.enable(active, false)
+        state.enable(value, true)
         active = value
     }
 }

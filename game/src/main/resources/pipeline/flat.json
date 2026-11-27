@@ -1,5 +1,5 @@
 {
-  "shaders": [
+  "stages": [
     "primary-vertex",
     "flat-fragment"
   ],
@@ -15,28 +15,33 @@
       "type": "float"
     }
   ],
-  "uniform": {
-    "u_model": {
-      "type": "mat4",
+  "uniform": [
+    {
+      "name": "u_model",
+      "type": "float4x4",
       "use": "$model"
     },
-    "u_view": {
-      "type": "mat4",
+    {
+      "name": "u_view",
+      "type": "float4x4",
       "use": "$view"
     },
-    "u_projection": {
-      "type": "mat4",
+    {
+      "name": "u_projection",
+      "type": "float4x4",
       "use": "$projection"
     },
-    "u_bound": {
+    {
+      "name": "u_bound",
       "type": "boolean",
       "use": "$bound"
     },
-    "u_color": {
-      "type": "vec4",
+    {
+      "name": "u_color",
+      "type": "float4",
       "use": "$color"
     }
-  },
+  ],
   "binding": [
     {
       "name": "s_texture",

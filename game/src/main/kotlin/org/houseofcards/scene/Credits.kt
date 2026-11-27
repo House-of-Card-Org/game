@@ -15,7 +15,7 @@ fun SceneBuilder.credits(context: SceneContext): EntityId = entity {
         this.width = UiDimension.Fill
         this.height = UiDimension.Fill
         this.padding = UiInset(20.0f)
-        this.direction = UiDirection.Vertical
+        this.direction = UiDirection.VERTICAL
         this.gap = 20.0f
     }
     component(::UiPanel) {
@@ -25,7 +25,7 @@ fun SceneBuilder.credits(context: SceneContext): EntityId = entity {
     entity {
         header(
             context,
-            { context.entry!! },
+            { context.entry },
             { "Credits" },
             { context.titleFont },
             { context.textFont },
@@ -36,14 +36,14 @@ fun SceneBuilder.credits(context: SceneContext): EntityId = entity {
         component(::UiScrollLayout) {
             this.width = UiDimension.Fill
             this.height = UiDimension.Fill
-            this.direction = UiDirection.Vertical
+            this.direction = UiDirection.VERTICAL
         }
 
         entity {
             component(::UiFlexLayout) {
                 this.width = UiDimension.Fill
                 this.height = UiDimension.Fill
-                this.justify = UiAlign.Center
+                this.justify = UiAlign.CENTER
             }
 
             entity {

@@ -14,10 +14,10 @@ fun SceneBuilder.entry(context: SceneContext): EntityId = entity {
     component(::UiRoot)
     component(::UiFlexLayout) {
         this.padding = UiInset(20.0f)
-        this.direction = UiDirection.Vertical
+        this.direction = UiDirection.VERTICAL
         this.gap = 20.0f
-        this.align = UiAlign.Center
-        this.justify = UiAlign.Center
+        this.align = UiAlign.CENTER
+        this.justify = UiAlign.CENTER
     }
     component(::UiPanel) {
         this.background = { Vector4f(0.0f, 0.0f, 0.0f, 0.5f) }
@@ -39,39 +39,41 @@ fun SceneBuilder.entry(context: SceneContext): EntityId = entity {
             this.padding = UiInset(bottom = 40.0f)
         }
         component(::UiText) {
-            this.text = {
-                val engine = contextOf<Engine>()
-
-                "FPS: ${engine.frequency}"
-            }
+            this.text = { "FPS: ${contextOf<Engine>().frequency}" }
             this.font = { context.textFont }
             this.scale = 0.5f
         }
     }
 
     entity {
-        button({ "New Game" }, { context.textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) {
-            context.active(context.newGame)
-        }
+        button(
+            text = { "New Game" },
+            font = { context.textFont },
+            layout = { this.width = UiDimension.Fixed(400.0f) },
+        ) { context.active(context.newGame) }
     }
 
     entity {
-        button({ "Settings" }, { context.textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) {
-            context.active(context.settings)
-        }
+        button(
+            text = { "Settings" },
+            font = { context.textFont },
+            layout = { this.width = UiDimension.Fixed(400.0f) },
+        ) { context.active(context.settings) }
     }
 
     entity {
-        button({ "Credits" }, { context.textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) {
-            context.active(context.credits)
-        }
+        button(
+            text = { "Credits" },
+            font = { context.textFont },
+            layout = { this.width = UiDimension.Fixed(400.0f) },
+        ) { context.active(context.credits) }
     }
 
     entity {
-        button({ "Exit Game" }, { context.textFont }, layout = { this.width = UiDimension.Fixed(400.0f) }) {
-            val engine = contextOf<Engine>()
-
-            engine.interrupt()
-        }
+        button(
+            text = { "Exit Game" },
+            font = { context.textFont },
+            layout = { this.width = UiDimension.Fixed(400.0f) },
+        ) { contextOf<Engine>().interrupt() }
     }
 }

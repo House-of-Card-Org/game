@@ -14,13 +14,15 @@ import org.lwjgl.system.MemoryUtil.NULL
 class UiSprite(override val entity: EntityId) : UiDrawable {
 
     enum class Mode {
-        Fit,
-        Fill,
-        Stretch,
+        FIT,
+        FILL,
+        STRETCH,
     }
 
     enum class Align {
-        Start, Center, End,
+        START,
+        CENTER,
+        END,
     }
 
     data class Axis(val x: Align, val y: Align)
@@ -29,8 +31,8 @@ class UiSprite(override val entity: EntityId) : UiDrawable {
 
     var frame: UiValue<Int> = { 0 }
     var scale: Float = 1.0f
-    var mode: Mode = Mode.Fit
-    var align: Axis = Axis(Align.Center, Align.Center)
+    var mode: Mode = Mode.FIT
+    var align: Axis = Axis(Align.CENTER, Align.CENTER)
 
     context(
         engine: Engine,
@@ -69,28 +71,28 @@ class UiSprite(override val entity: EntityId) : UiDrawable {
         val target = size.x / size.y
 
         val (width, height) = when (mode) {
-            Mode.Stretch -> size.x to size.y
+            Mode.STRETCH -> size.x to size.y
 
-            Mode.Fit -> when {
+            Mode.FIT -> when {
                 aspect > target -> size.x to (size.x / aspect)
                 else -> (size.y * aspect) to size.y
             }
 
-            Mode.Fill -> when {
+            Mode.FILL -> when {
                 aspect > target -> (size.y * aspect) to size.y
                 else -> size.x to (size.x / aspect)
             }
         }
 
         val offsetX = when (align.x) {
-            Align.Start -> 0.0f
-            Align.Center -> (size.x - width) * 0.5f
-            Align.End -> (size.x - width)
+            Align.START -> 0.0f
+            Align.CENTER -> (size.x - width) * 0.5f
+            Align.END -> (size.x - width)
         }
         val offsetY = when (align.y) {
-            Align.Start -> 0.0f
-            Align.Center -> (size.y - height) * 0.5f
-            Align.End -> (size.y - height)
+            Align.START -> 0.0f
+            Align.CENTER -> (size.y - height) * 0.5f
+            Align.END -> (size.y - height)
         }
 
         engine.program.flat.bind { program ->

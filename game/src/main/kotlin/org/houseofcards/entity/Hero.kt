@@ -21,8 +21,8 @@ fun SceneBuilder.EntityBuilder.hero(
         this.height = UiDimension.Fill
         this.minHeight = UiDimension.Fixed(400.0f)
         this.padding = UiInset(20.0f)
-        this.align = UiAlign.Center
-        this.justify = UiAlign.Center
+        this.align = UiAlign.CENTER
+        this.justify = UiAlign.CENTER
     }
     val button = component(::UiButton) {
         this.action = {
@@ -48,10 +48,10 @@ fun SceneBuilder.EntityBuilder.hero(
 
             engine.count / 4
         }
-        this.mode = UiSprite.Mode.Fit
+        this.mode = UiSprite.Mode.FIT
         this.align = UiSprite.Axis(
-            UiSprite.Align.Center,
-            UiSprite.Align.End,
+            UiSprite.Align.CENTER,
+            UiSprite.Align.END,
         )
     }
 

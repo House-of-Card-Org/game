@@ -1,9 +1,6 @@
 package org.houseofcards.engine
 
-import org.houseofcards.engine.gl.GlBuffer
-import org.houseofcards.engine.gl.GlTexture
-import org.houseofcards.engine.gl.GlVertexArray
-import org.houseofcards.engine.gl.texture
+import org.houseofcards.engine.gl.*
 import org.joml.Matrix4f
 import org.joml.Vector2f
 import org.joml.Vector4f
@@ -34,12 +31,12 @@ class Font(
         private val layout = layout(Vertex.SIZE_BYTES) {
             attribute(
                 size = 2,
-                type = GlVertexArray.Type.Float,
+                type = GlVertexArray.Type.FLOAT,
                 offset = Vertex.OFFSET_POSITION,
             )
             attribute(
                 size = 2,
-                type = GlVertexArray.Type.Float,
+                type = GlVertexArray.Type.FLOAT,
                 offset = Vertex.OFFSET_TEXTURE,
             )
         }
@@ -179,7 +176,7 @@ class Font(
 
         val inv = 1.0f / 64.0f
 
-        this@Font.texture = texture(GlTexture.Target.Texture2D) {
+        texture = texture(GlTexture.Target.TEXTURE_2D) {
             storage(
                 1,
                 GlTexture.InternalFormat.R32F,
@@ -187,10 +184,10 @@ class Font(
                 atlasHeight,
             )
 
-            wrapS(GlTexture.Wrap.ClampToEdge)
-            wrapT(GlTexture.Wrap.ClampToEdge)
-            minFilter(GlTexture.Filter.Nearest)
-            magFilter(GlTexture.Filter.Nearest)
+            wrapS(GlTexture.Wrap.CLAMP_TO_EDGE)
+            wrapT(GlTexture.Wrap.CLAMP_TO_EDGE)
+            minFilter(GlTexture.Filter.NEAREST)
+            magFilter(GlTexture.Filter.NEAREST)
         }
 
         glPixelStorei(GL_UNPACK_ALIGNMENT, 1)
@@ -251,14 +248,14 @@ class Font(
             val x = i * maxBitmapWidth
             val y = j * maxBitmapRows
 
-            this@Font.texture.subImage(
+            texture.subImage(
                 0,
                 x,
                 y,
                 bitmapWidth,
                 bitmapRows,
-                GlTexture.Format.R,
-                GlTexture.Type.UnsignedByte,
+                GlTexture.Format.RED,
+                GlTexture.Type.UNSIGNED_BYTE,
                 buffer,
             )
         }
@@ -567,7 +564,7 @@ class Font(
                         }
                         .flip()
 
-                    data(data, GlBuffer.Usage.StaticDraw)
+                    data(data, GlBuffer.Usage.STATIC_DRAW)
                 }
 
                 elementBuffer.apply {
@@ -579,7 +576,7 @@ class Font(
                         }
                         .flip()
 
-                    data(data, GlBuffer.Usage.StaticDraw)
+                    data(data, GlBuffer.Usage.STATIC_DRAW)
                 }
 
                 count = elements.size
@@ -604,7 +601,7 @@ class Font(
 
             program.uniform("u_color", color)
 
-            this@Font.texture.bind(0) {
+            texture.bind(0) {
                 mesh.bind { _, mesh ->
                     glDrawElements(
                         GL_TRIANGLES,
@@ -618,7 +615,7 @@ class Font(
     }
 
     override fun close() {
-        this@Font.texture.close()
+        texture.close()
         chars.clear()
 
         for ((_, value) in cache)

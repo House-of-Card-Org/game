@@ -18,8 +18,8 @@ fun SceneBuilder.exit(
     component(::UiFlexLayout) {
         this.width = UiDimension.Fill
         this.height = UiDimension.Fill
-        this.align = UiAlign.Center
-        this.justify = UiAlign.Center
+        this.align = UiAlign.CENTER
+        this.justify = UiAlign.CENTER
     }
     component(::UiPanel) {
         this.background = { Vector4f(0.0f, 0.0f, 0.0f, 0.5f) }
@@ -31,8 +31,8 @@ fun SceneBuilder.exit(
             this.height = UiDimension.Auto
             this.maxWidth = UiDimension.Fixed(600.0f)
             this.maxHeight = UiDimension.Fixed(400.0f)
-            this.align = UiAlign.Center
-            this.justify = UiAlign.Center
+            this.align = UiAlign.CENTER
+            this.justify = UiAlign.CENTER
         }
         component(::UiPanel) {
             this.background = { Vector4f(0.1f, 0.1f, 0.1f, 1.0f) }
@@ -43,9 +43,9 @@ fun SceneBuilder.exit(
                 this.width = UiDimension.Fill
                 this.height = UiDimension.Fill
                 this.padding = UiInset(50.0f)
-                this.direction = UiDirection.Vertical
-                this.align = UiAlign.Center
-                this.justify = UiAlign.Center
+                this.direction = UiDirection.VERTICAL
+                this.align = UiAlign.CENTER
+                this.justify = UiAlign.CENTER
                 this.gap = 20.0f
             }
 
@@ -62,7 +62,7 @@ fun SceneBuilder.exit(
                 component(::UiScrollLayout) {
                     this.width = UiDimension.Fill
                     this.height = UiDimension.Fill
-                    this.direction = UiDirection.Vertical
+                    this.direction = UiDirection.VERTICAL
                 }
 
                 entity {
@@ -78,8 +78,8 @@ fun SceneBuilder.exit(
             entity {
                 component(::UiFlexLayout) {
                     this.width = UiDimension.Fill
-                    this.align = UiAlign.Center
-                    this.justify = UiAlign.SpaceBetween
+                    this.align = UiAlign.CENTER
+                    this.justify = UiAlign.SPACE_BETWEEN
                 }
 
                 entity {

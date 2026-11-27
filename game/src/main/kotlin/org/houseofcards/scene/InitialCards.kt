@@ -15,7 +15,7 @@ fun SceneBuilder.initialCards(context: SceneContext): EntityId = entity {
         this.width = UiDimension.Fill
         this.height = UiDimension.Fill
         this.padding = UiInset(20.0f)
-        this.direction = UiDirection.Vertical
+        this.direction = UiDirection.VERTICAL
         this.gap = 20.0f
     }
     component(::UiPanel) {
@@ -25,9 +25,9 @@ fun SceneBuilder.initialCards(context: SceneContext): EntityId = entity {
     entity {
         component(::UiFlexLayout) {
             this.width = UiDimension.Fill
-            this.direction = UiDirection.Horizontal
-            this.align = UiAlign.Center
-            this.justify = UiAlign.SpaceBetween
+            this.direction = UiDirection.HORIZONTAL
+            this.align = UiAlign.CENTER
+            this.justify = UiAlign.SPACE_BETWEEN
         }
 
         entity {
@@ -41,7 +41,7 @@ fun SceneBuilder.initialCards(context: SceneContext): EntityId = entity {
 
         entity {
             button({ "Back" }, { context.textFont }) {
-                context.state.enable(context.exit!!, true)
+                context.state.enable(context.exit, true)
             }
         }
     }
@@ -50,7 +50,7 @@ fun SceneBuilder.initialCards(context: SceneContext): EntityId = entity {
         component(::UiScrollLayout) {
             this.width = UiDimension.Fill
             this.height = UiDimension.Fill
-            this.direction = UiDirection.Vertical
+            this.direction = UiDirection.VERTICAL
         }
 
         entity {
@@ -67,8 +67,8 @@ fun SceneBuilder.initialCards(context: SceneContext): EntityId = entity {
                         this.width = UiDimension.Fill
                         this.height = UiDimension.Fill
                         this.minHeight = UiDimension.Fixed(400.0f)
-                        this.align = UiAlign.Center
-                        this.justify = UiAlign.Center
+                        this.align = UiAlign.CENTER
+                        this.justify = UiAlign.CENTER
                     }
                     component(::UiPanel) {
                         this.background = { Vector4f(0.2f) }

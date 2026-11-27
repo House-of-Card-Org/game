@@ -18,7 +18,7 @@ class UiScrollLayout(override val entity: EntityId) : UiLayout {
     override var maxHeight: UiDimension = UiDimension.Fill
     override var padding: UiInset = UiInset()
 
-    var direction: UiDirection = UiDirection.Horizontal
+    var direction: UiDirection = UiDirection.HORIZONTAL
 
     var indicatorVisible = true
     var indicatorSize = 20.0f
@@ -50,8 +50,8 @@ class UiScrollLayout(override val entity: EntityId) : UiLayout {
 
     context(state: SceneState)
     fun getMaxScroll(): Float = when (direction) {
-        UiDirection.Horizontal -> (getContentSize().x - getSize().x).coerceAtLeast(0.0f)
-        UiDirection.Vertical -> (getContentSize().y - getSize().y).coerceAtLeast(0.0f)
+        UiDirection.HORIZONTAL -> (getContentSize().x - getSize().x).coerceAtLeast(0.0f)
+        UiDirection.VERTICAL -> (getContentSize().y - getSize().y).coerceAtLeast(0.0f)
     }
 
     context(
@@ -86,24 +86,24 @@ class UiScrollLayout(override val entity: EntityId) : UiLayout {
         val layout = layouts.first()
 
         val position = when (direction) {
-            UiDirection.Horizontal -> Vector2f(
+            UiDirection.HORIZONTAL -> Vector2f(
                 innerPosition.x - getScroll(),
                 innerPosition.y,
             )
 
-            UiDirection.Vertical -> Vector2f(
+            UiDirection.VERTICAL -> Vector2f(
                 innerPosition.x,
                 innerPosition.y - getScroll(),
             )
         }
 
         val available = when (direction) {
-            UiDirection.Horizontal -> Vector2f(
+            UiDirection.HORIZONTAL -> Vector2f(
                 layout.getDesiredSize().x,
                 innerAvailable.y,
             )
 
-            UiDirection.Vertical -> Vector2f(
+            UiDirection.VERTICAL -> Vector2f(
                 innerAvailable.x,
                 layout.getDesiredSize().y,
             )

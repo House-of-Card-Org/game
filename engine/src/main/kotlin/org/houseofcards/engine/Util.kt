@@ -62,8 +62,8 @@ fun SceneBuilder.EntityBuilder.button(
 ) {
     component(::UiFlexLayout) {
         this.padding = UiInset(20.0f)
-        this.align = UiAlign.Center
-        this.justify = UiAlign.Center
+        this.align = UiAlign.CENTER
+        this.justify = UiAlign.CENTER
         this.layout()
     }
     val button = component(::UiButton) {

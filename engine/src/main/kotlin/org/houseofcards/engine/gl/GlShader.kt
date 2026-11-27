@@ -6,12 +6,12 @@ import org.lwjgl.opengl.GL43.*
 class GlShader(type: Type) : AutoCloseable {
 
     enum class Type(val value: Int) {
-        Compute(GL_COMPUTE_SHADER),
-        Vertex(GL_VERTEX_SHADER),
-        TessControl(GL_TESS_CONTROL_SHADER),
-        TessEvaluation(GL_TESS_EVALUATION_SHADER),
-        Geometry(GL_GEOMETRY_SHADER),
-        Fragment(GL_FRAGMENT_SHADER),
+        COMPUTE(GL_COMPUTE_SHADER),
+        VERTEX(GL_VERTEX_SHADER),
+        TESS_CONTROL(GL_TESS_CONTROL_SHADER),
+        TESS_EVALUATION(GL_TESS_EVALUATION_SHADER),
+        GEOMETRY(GL_GEOMETRY_SHADER),
+        FRAGMENT(GL_FRAGMENT_SHADER),
     }
 
     val handle = glCreateShader(type.value)

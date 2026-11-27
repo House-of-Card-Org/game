@@ -16,9 +16,9 @@ fun SceneBuilder.EntityBuilder.header(
 ) {
     component(::UiFlexLayout) {
         this.width = UiDimension.Fill
-        this.direction = UiDirection.Horizontal
-        this.align = UiAlign.Center
-        this.justify = UiAlign.SpaceBetween
+        this.direction = UiDirection.HORIZONTAL
+        this.align = UiAlign.CENTER
+        this.justify = UiAlign.SPACE_BETWEEN
     }
 
     entity {

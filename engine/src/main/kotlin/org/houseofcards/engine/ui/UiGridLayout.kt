@@ -26,8 +26,8 @@ class UiGridLayout(override val entity: EntityId) : UiLayout {
     lateinit var columns: UiGridColumns
     val gap: Vector2f = Vector2f()
 
-    var align: UiAlign = UiAlign.Start
-    var justify: UiAlign = UiAlign.Start
+    var align: UiAlign = UiAlign.START
+    var justify: UiAlign = UiAlign.START
 
     override val desiredSize = listOf(this, "desiredSize")
     override val position = listOf(this, "position")
@@ -147,20 +147,20 @@ class UiGridLayout(override val entity: EntityId) : UiLayout {
         val free = (innerAvailable - gridSize).max(Vector2f(0.0f))
 
         val (horizontalOffset, horizontalSpacing) = when (justify) {
-            UiAlign.Start -> 0.0f to gap.x
-            UiAlign.Center -> free.x / 2.0f to gap.x
-            UiAlign.End -> free.x to gap.x
-            UiAlign.SpaceBetween -> 0.0f to when (cols) {
+            UiAlign.START -> 0.0f to gap.x
+            UiAlign.CENTER -> free.x / 2.0f to gap.x
+            UiAlign.END -> free.x to gap.x
+            UiAlign.SPACE_BETWEEN -> 0.0f to when (cols) {
                 1 -> gap.x
                 else -> gap.x + free.x / (cols - 1)
             }
         }
 
         val (verticalOffset, verticalSpacing) = when (align) {
-            UiAlign.Start -> 0.0f to gap.y
-            UiAlign.Center -> free.y / 2.0f to gap.y
-            UiAlign.End -> free.y to gap.y
-            UiAlign.SpaceBetween -> 0.0f to when (rows) {
+            UiAlign.START -> 0.0f to gap.y
+            UiAlign.CENTER -> free.y / 2.0f to gap.y
+            UiAlign.END -> free.y to gap.y
+            UiAlign.SPACE_BETWEEN -> 0.0f to when (rows) {
                 1 -> gap.y
                 else -> gap.y + free.y / (rows - 1)
             }

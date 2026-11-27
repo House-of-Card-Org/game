@@ -1,8 +1,6 @@
-package org.houseofcards.engine
+package org.houseofcards.engine.gl
 
-import org.houseofcards.engine.gl.GlVertexArray
-
-data class VertexLayout(
+data class GlVertexLayout(
     val stride: Int,
     val attributes: List<Attribute>,
 ) {
@@ -18,8 +16,8 @@ data class VertexLayout(
 
         private val attributes = mutableListOf<Attribute>()
 
-        fun build(): VertexLayout {
-            return VertexLayout(stride, attributes)
+        fun build(): GlVertexLayout {
+            return GlVertexLayout(stride, attributes)
         }
 
         fun attribute(
@@ -42,10 +40,10 @@ data class VertexLayout(
     }
 }
 
-fun layout(stride: Int, vararg attributes: VertexLayout.Attribute): VertexLayout {
-    return VertexLayout(stride, attributes.asList())
+fun layout(stride: Int, vararg attributes: GlVertexLayout.Attribute): GlVertexLayout {
+    return GlVertexLayout(stride, attributes.asList())
 }
 
-fun layout(stride: Int, block: VertexLayout.Builder.() -> Unit): VertexLayout {
-    return VertexLayout.Builder(stride).apply(block).build()
+fun layout(stride: Int, block: GlVertexLayout.Builder.() -> Unit): GlVertexLayout {
+    return GlVertexLayout.Builder(stride).apply(block).build()
 }

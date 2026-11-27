@@ -16,7 +16,7 @@ fun SceneBuilder.newGame(context: SceneContext): EntityId = entity {
         this.width = UiDimension.Fill
         this.height = UiDimension.Fill
         this.padding = UiInset(20.0f)
-        this.direction = UiDirection.Vertical
+        this.direction = UiDirection.VERTICAL
         this.gap = 20.0f
     }
     component(::UiPanel) {
@@ -26,7 +26,7 @@ fun SceneBuilder.newGame(context: SceneContext): EntityId = entity {
     entity {
         header(
             context,
-            { context.entry!! },
+            { context.entry },
             { "Select your Hero" },
             { context.titleFont },
             { context.textFont },
@@ -37,7 +37,7 @@ fun SceneBuilder.newGame(context: SceneContext): EntityId = entity {
         component(::UiScrollLayout) {
             this.width = UiDimension.Fill
             this.height = UiDimension.Fill
-            this.direction = UiDirection.Vertical
+            this.direction = UiDirection.VERTICAL
         }
 
         entity {
@@ -52,7 +52,7 @@ fun SceneBuilder.newGame(context: SceneContext): EntityId = entity {
                 entity {
                     hero(
                         context,
-                        { context.initialCards!! },
+                        { context.initialCards },
                         "Hero ${i + 1}",
                         { context.titleFont },
                         { context.sprites[i % context.sprites.size] },
