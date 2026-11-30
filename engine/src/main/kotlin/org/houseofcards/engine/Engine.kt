@@ -125,7 +125,7 @@ class Engine(title: String) : AutoCloseable, Runnable {
             }
 
             when (val entry = plugin.descriptor.entry) {
-                null -> continue
+                null -> Unit
                 else -> {
                     val klass = plugin.loader.loadClass(entry).kotlin
                     require(klass.isSubclassOf(Plugin::class))
