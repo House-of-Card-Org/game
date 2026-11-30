@@ -9,12 +9,15 @@ class PluginClassLoader(
 ) : ClassLoader(parent), AutoCloseable {
 
     override fun findClass(name: String): Class<*> {
-        val entryName = name.replace('.', '/') + ".class"
+        val entryName = "classes/${name.replace('.', '/')}.class"
 
         val entry = zip.getEntry(entryName)
             ?: throw ClassNotFoundException(name)
 
-        val bytecode = zip.getInputStream(entry).use(InputStream::readBytes)
+        val stream = zip.getInputStream(entry)
+            ?: throw ClassNotFoundException(name)
+
+        val bytecode = stream.use(InputStream::readBytes)
 
         return defineClass(name, bytecode, 0, bytecode.size)
     }

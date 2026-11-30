@@ -85,13 +85,13 @@ class Engine(title: String) : AutoCloseable, Runnable {
         // resources = Scanner().associate { it.replace(File.separatorChar, '.') to Resource(it) }
         val loader = Thread.currentThread().contextClassLoader
 
-        val builtin = loader
+        val game = loader
             .getResourceAsStream("index.json")!!
             .use { it.bufferedReader().readText() }
             .let(::parseJson)
             .fromJson<PluginDescriptor>()
 
-        plugins += PluginData(builtin, loader)
+        plugins += PluginData(game, loader)
 
         for (entry in Path("plugins").walk()) {
             if (entry.isDirectory())
@@ -144,7 +144,7 @@ class Engine(title: String) : AutoCloseable, Runnable {
 
         // <root>
         // +- index.json
-        // +- class
+        // +- classes
         //    +- some-class.class
         //    +- ...
         // +- resources
