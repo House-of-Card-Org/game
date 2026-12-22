@@ -6,7 +6,14 @@ import org.houseofcards.engine.JsonSerializable
 @JsonSerializable
 class PluginDescriptor(
     @all:JsonProperty
-    val entry: String? = null,
+    val id: String,
     @all:JsonProperty
-    val resources: List<String> = emptyList(),
-)
+    val name: String,
+    @all:JsonProperty
+    val version: String,
+    @all:JsonProperty
+    val entry: String? = null,
+) {
+
+    override fun toString(): String = "$id [ '$name', '$version' ]"
+}

@@ -82,26 +82,17 @@ class Engine(title: String) : AutoCloseable, Runnable {
         val instances = mutableListOf<Plugin>()
         val resources = mutableMapOf<KClass<out Resource>, MutableMap<String, Resource>>()
 
-        // resources = Scanner().associate { it.replace(File.separatorChar, '.') to Resource(it) }
         val loader = Thread.currentThread().contextClassLoader
-
-        val game = loader
-            .getResourceAsStream("index.json")!!
-            .use { it.bufferedReader().readText() }
-            .let(::parseJson)
-            .fromJson<PluginDescriptor>()
-
-        plugins += PluginData(game, loader)
 
         for (entry in Path("plugins").walk()) {
             if (entry.isDirectory())
                 continue
-            if (!entry.endsWith(".zip"))
+            if (!entry.endsWith(".jar") || !entry.endsWith(".zip"))
                 continue
 
             val zip = ZipFile(entry.toFile())
             val indexEntry = zip.getEntry("index.json")
-                ?: error("missing plugin index")
+                ?: error("in zip file $entry: missing plugin index entry")
 
             val pluginDescriptor = zip
                 .getInputStream(indexEntry)
@@ -109,13 +100,13 @@ class Engine(title: String) : AutoCloseable, Runnable {
                 .let(::parseJson)
                 .fromJson<PluginDescriptor>()
 
-            val pluginLoader = PluginClassLoader(zip, loader)
+            val pluginLoader = PluginClassLoader(entry, zip, loader)
 
             plugins += PluginData(pluginDescriptor, pluginLoader)
         }
 
         for (plugin in plugins) {
-            for (name in plugin.descriptor.resources) {
+            for (name in plugin.loader.entries) {
                 val resource = Resource.from(name)
 
                 resources.getOrPut(
@@ -129,54 +120,53 @@ class Engine(title: String) : AutoCloseable, Runnable {
                 else -> {
                     val klass = plugin.loader.loadClass(entry).kotlin
                     require(klass.isSubclassOf(Plugin::class))
+
                     val constructor =
                         when (val c = klass.primaryConstructor) {
-                            null -> klass.constructors.first { it.parameters.isEmpty() }
+                            null -> klass.constructors.singleOrNull { it.parameters.isEmpty() }
+                                ?: error("plugin $plugin: missing primary constructor in $klass")
+
                             else -> c
                         }
 
-                    val instance = constructor.call() as Plugin
-
-                    instances += instance
+                    instances += constructor.call() as Plugin
                 }
             }
         }
 
         // <root>
         // +- index.json
-        // +- classes
-        //    +- some-class.class
+        // +- some-class.class
+        // +- ...
+        // +- audio
+        //    +- some-audio.json
+        //    +- some-audio.mp3
         //    +- ...
-        // +- resources
-        //    +- audio
-        //       +- some-audio.json
-        //       +- some-audio.mp3
-        //       +- ...
-        //    +- data
-        //       +- some-data.json
-        //       +- ...
-        //    +- drawable
-        //       +- some-drawable.json
-        //       +- some-drawable.png
-        //       +- ...
-        //    +- font
-        //       +- some-font.json
-        //       +- some-font.ttf
-        //       +- ...
-        //    +- locale
-        //       +- some-locale.json
-        //       +- ...
-        //    +- object
-        //       +- some-object.json
-        //       +- some-object.obj
-        //       +- ...
-        //    +- pipeline
-        //       +- some-pipeline.json
-        //       +- ...
-        //    +- shader
-        //       +- some-shader.json
-        //       +- some-shader.glsl
-        //       +- ...
+        // +- data
+        //    +- some-data.json
+        //    +- ...
+        // +- drawable
+        //    +- some-drawable.json
+        //    +- some-drawable.png
+        //    +- ...
+        // +- font
+        //    +- some-font.json
+        //    +- some-font.ttf
+        //    +- ...
+        // +- locale
+        //    +- some-locale.json
+        //    +- ...
+        // +- object
+        //    +- some-object.json
+        //    +- some-object.obj
+        //    +- ...
+        // +- pipeline
+        //    +- some-pipeline.json
+        //    +- ...
+        // +- shader
+        //    +- some-shader.json
+        //    +- some-shader.glsl
+        //    +- ...
 
         this.plugins = plugins
         this.instances = instances
@@ -300,15 +290,16 @@ class Engine(title: String) : AutoCloseable, Runnable {
     }
 
     override fun close() {
+        for (instance in instances)
+            instance.close()
+
+        for (plugin in plugins)
+            plugin.close()
+
         window.close()
 
         glfwTerminate()
         glfwSetErrorCallback(null)?.free()
-
-        for (plugin in plugins)
-            when (val loader = plugin.loader) {
-                is AutoCloseable -> loader.close()
-            }
     }
 }
 

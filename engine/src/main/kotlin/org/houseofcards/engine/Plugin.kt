@@ -1,6 +1,6 @@
 package org.houseofcards.engine
 
-interface Plugin {
+interface Plugin : AutoCloseable {
 
     fun entry(engine: Engine)
 }

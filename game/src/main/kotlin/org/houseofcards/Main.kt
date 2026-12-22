@@ -4,8 +4,9 @@ import com.codedisaster.steamworks.SteamAPI
 import com.codedisaster.steamworks.SteamLibraryLoaderLwjgl3
 import org.houseofcards.engine.*
 import org.houseofcards.engine.data.Shader
-import org.houseofcards.engine.gl.GlProgram
+import org.houseofcards.engine.gl.GlShader
 import org.houseofcards.engine.gl.program
+import org.houseofcards.engine.gl.shader
 import org.houseofcards.engine.resource.*
 import org.houseofcards.engine.scene.SceneState
 import org.houseofcards.engine.scene.scene
@@ -62,11 +63,13 @@ fun loadCursor(name: String): Long {
     )
 }
 
-fun GlProgram.attach(shader: Shader) {
-    attach(shader.stage) {
+fun compile(shader: Shader): GlShader {
+    val shader = shader(shader.stage) {
         source(shader.source)
         compile()
     }
+
+    return shader
 }
 
 fun main() {
@@ -159,29 +162,41 @@ fun main() {
             val objectCube = resource<ObjectResource>("cube").load()
             val objectPlane = resource<ObjectResource>("plane").load()
 
+            val primaryVertexShader = resource<ShaderResource>("primary-vertex").load(::compile)
+            val primaryFragmentShader = resource<ShaderResource>("primary-fragment").load(::compile)
+            val fontVertexShader = resource<ShaderResource>("font-vertex").load(::compile)
+            val fontFragmentShader = resource<ShaderResource>("font-fragment").load(::compile)
+            val flatFragmentShader = resource<ShaderResource>("flat-fragment").load(::compile)
+
             program.shaded = program {
-                resource<ShaderResource>("primary-vertex").load(this::attach)
-                resource<ShaderResource>("primary-fragment").load(this::attach)
+                attach(primaryVertexShader)
+                attach(primaryFragmentShader)
 
                 link()
                 validate()
             }
 
             program.font = program {
-                resource<ShaderResource>("font-vertex").load(this::attach)
-                resource<ShaderResource>("font-fragment").load(this::attach)
+                attach(fontVertexShader)
+                attach(fontFragmentShader)
 
                 link()
                 validate()
             }
 
             program.flat = program {
-                resource<ShaderResource>("primary-vertex").load(this::attach)
-                resource<ShaderResource>("flat-fragment").load(this::attach)
+                attach(primaryVertexShader)
+                attach(flatFragmentShader)
 
                 link()
                 validate()
             }
+
+            primaryVertexShader.close()
+            primaryFragmentShader.close()
+            fontVertexShader.close()
+            fontFragmentShader.close()
+            flatFragmentShader.close()
 
             mesh.cube = mesh(objectCube)
             mesh.plane = mesh(objectPlane)

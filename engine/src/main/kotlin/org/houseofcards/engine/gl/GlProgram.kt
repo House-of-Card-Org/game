@@ -8,15 +8,8 @@ class GlProgram : AutoCloseable {
 
     val handle = glCreateProgram()
 
-    private val deleteAfterLink = mutableListOf<GlShader>()
-
     fun attach(shader: GlShader) {
         glAttachShader(handle, shader.handle)
-    }
-
-    fun attach(type: GlShader.Type, block: GlShader.() -> Unit = {}) {
-        val shader = shader(type, block).apply(this::attach)
-        deleteAfterLink += shader
     }
 
     fun link() {
@@ -28,10 +21,6 @@ class GlProgram : AutoCloseable {
             val message = glGetProgramInfoLog(handle)
             error(message)
         }
-
-        for (shader in deleteAfterLink)
-            shader.close()
-        deleteAfterLink.clear()
     }
 
     fun validate() {

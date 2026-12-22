@@ -1,7 +1,6 @@
-type = "application"
+type = "library"
 
-[application]
-main = "org.houseofcards.MainKt"
+[library]
 
 [artifact]
 name = "game"

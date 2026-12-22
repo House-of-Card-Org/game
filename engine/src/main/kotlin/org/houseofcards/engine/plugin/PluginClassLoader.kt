@@ -1,21 +1,60 @@
 package org.houseofcards.engine.plugin
 
+import java.io.IOException
 import java.io.InputStream
+import java.net.URI
+import java.net.URL
+import java.nio.file.Path
+import java.util.*
+import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
+import kotlin.io.path.absolutePathString
 
 class PluginClassLoader(
+    private val path: Path,
     private val zip: ZipFile,
     parent: ClassLoader,
 ) : ClassLoader(parent), AutoCloseable {
 
+    val entries: Sequence<String>
+        get() = zip
+            .entries()
+            .asSequence()
+            .map(ZipEntry::getName)
+
+    override fun findResource(name: String): URL? {
+        val entry = zip.getEntry(name)
+            ?: return null
+
+        return URI.create("jar:file:${path.absolutePathString()}!/${entry.name}").toURL()
+    }
+
+    override fun findResources(name: String): Enumeration<URL> {
+        val resource = findResource(name)
+            ?: return object : Enumeration<URL> {
+                override fun hasMoreElements(): Boolean = false
+                override fun nextElement(): URL = error("no more elements")
+            }
+
+        return object : Enumeration<URL> {
+            var consumed = false
+
+            override fun hasMoreElements(): Boolean = !consumed
+            override fun nextElement(): URL = when {
+                consumed -> error("no more elements")
+                else -> resource
+            }
+        }
+    }
+
     override fun findClass(name: String): Class<*> {
-        val entryName = "classes/${name.replace('.', '/')}.class"
+        val entryName = "${name.replace('.', '/')}.class"
 
         val entry = zip.getEntry(entryName)
             ?: throw ClassNotFoundException(name)
 
         val stream = zip.getInputStream(entry)
-            ?: throw ClassNotFoundException(name)
+            ?: throw IOException("failed to open input stream for entry $entryName")
 
         val bytecode = stream.use(InputStream::readBytes)
 
@@ -25,4 +64,6 @@ class PluginClassLoader(
     override fun close() {
         zip.close()
     }
+
+    override fun toString(): String = path.absolutePathString()
 }
