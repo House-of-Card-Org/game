@@ -6,7 +6,7 @@ sources = false
 [artifact]
 name = "game"
 
-[dependencies]
+[dependencies.compile]
 modules = ["engine-core"]
 
 [sources.main]

@@ -409,6 +409,7 @@ class Window : AutoCloseable {
     }
 
     fun swapBuffers() {
+        glfwMakeContextCurrent(window)
         glfwSwapBuffers(window)
     }
 
