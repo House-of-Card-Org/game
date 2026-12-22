@@ -1,9 +1,15 @@
-type = "library"
+type = "application"
 
-[library]
-sources = true
+[application]
+main = "org.houseofcards.engine.MainKt"
 
 [artifact]
 name = "engine"
 
+[dependencies]
+modules = ["engine-core"]
+
 [sources.main]
+
+[compiler.jvm]
+javaExtra = ["--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow"]

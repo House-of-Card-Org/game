@@ -2,5 +2,5 @@
   "id": "default",
   "name": "Default",
   "version": "0.0.1",
-  "entry": "org.houseofcards.MainKt"
+  "entry": "org.houseofcards.game.GamePlugin"
 }

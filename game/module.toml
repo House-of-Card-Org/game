@@ -1,14 +1,12 @@
 type = "library"
 
 [library]
+sources = false
 
 [artifact]
 name = "game"
 
 [dependencies]
-modules = ["engine"]
+modules = ["engine-core"]
 
 [sources.main]
-
-[compiler.jvm]
-javaExtra = ["--enable-native-access=ALL-UNNAMED", "--sun-misc-unsafe-memory-access=allow"]
