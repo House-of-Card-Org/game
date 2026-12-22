@@ -1,9 +1,9 @@
 package org.houseofcards.game.scene
 
-import org.houseofcards.SceneContext
 import org.houseofcards.core.ecs.EntityId
 import org.houseofcards.core.scene.SceneBuilder
 import org.houseofcards.core.ui.*
+import org.houseofcards.game.SceneContext
 import org.houseofcards.game.entity.header
 import org.houseofcards.game.entity.hero
 import org.joml.Vector4f

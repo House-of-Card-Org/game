@@ -5,6 +5,7 @@ import org.houseofcards.core.data.Shader
 import org.houseofcards.core.gl.GlShader
 
 data class ShaderResource(
+    override val loader: ClassLoader,
     override val name: String,
 ) : Resource {
     companion object {
@@ -33,19 +34,11 @@ data class ShaderResource(
             else -> return value
         }
 
-        val descriptor = when {
-            name.endsWith(".glsl") -> Descriptor(name)
+        val json = open { parseJson(it.bufferedReader().readText()) }
 
-            name.endsWith(".json") -> {
-                val json = open { parseJson(it.bufferedReader().readText()) }
+        val descriptor = json.fromJson<Descriptor>()
 
-                json.fromJson<Descriptor>()
-            }
-
-            else -> error("invalid shader $name")
-        }
-
-        val value = engine.open(descriptor.name) {
+        val value = engine.open(loader, descriptor.name) {
             Shader.load(
                 descriptor,
                 it,

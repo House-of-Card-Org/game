@@ -4,6 +4,7 @@ import org.houseofcards.core.JsonProperty
 import org.houseofcards.core.JsonSerializable
 
 data class PipelineResource(
+    override val loader: ClassLoader,
     override val name: String,
 ) : Resource {
     companion object {

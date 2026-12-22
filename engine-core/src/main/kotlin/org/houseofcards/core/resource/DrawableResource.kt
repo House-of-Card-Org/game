@@ -4,6 +4,7 @@ import org.houseofcards.core.*
 import org.houseofcards.core.data.Drawable
 
 data class DrawableResource(
+    override val loader: ClassLoader,
     override val name: String,
 ) : Resource {
     companion object {
@@ -34,19 +35,11 @@ data class DrawableResource(
             else -> return value
         }
 
-        val descriptor = when {
-            name.endsWith(".png") -> Descriptor(name)
+        val json = open { parseJson(it.bufferedReader().readText()) }
 
-            name.endsWith(".json") -> {
-                val json = open { parseJson(it.bufferedReader().readText()) }
+        val descriptor = json.fromJson<Descriptor>()
 
-                json.fromJson<Descriptor>()
-            }
-
-            else -> error("invalid drawable $name")
-        }
-
-        val value = engine.open(descriptor.name) {
+        val value = engine.open(loader, descriptor.name) {
             Drawable.load(
                 descriptor,
                 it,

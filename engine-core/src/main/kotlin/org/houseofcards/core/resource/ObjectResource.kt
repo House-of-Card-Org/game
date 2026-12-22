@@ -4,6 +4,7 @@ import org.houseofcards.core.*
 import org.houseofcards.core.data.Object
 
 data class ObjectResource(
+    override val loader: ClassLoader,
     override val name: String,
 ) : Resource {
     companion object {
@@ -32,19 +33,11 @@ data class ObjectResource(
             else -> return value
         }
 
-        val descriptor = when {
-            name.endsWith(".obj") -> Descriptor(name)
+        val json = open { parseJson(it.bufferedReader().readText()) }
 
-            name.endsWith(".json") -> {
-                val json = open { parseJson(it.bufferedReader().readText()) }
+        val descriptor = json.fromJson<Descriptor>()
 
-                json.fromJson<Descriptor>()
-            }
-
-            else -> error("invalid object $name")
-        }
-
-        val value = engine.open(descriptor.name) {
+        val value = engine.open(loader, descriptor.name) {
             Object.load(
                 descriptor,
                 it,

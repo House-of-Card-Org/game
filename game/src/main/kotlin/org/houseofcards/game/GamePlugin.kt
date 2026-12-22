@@ -77,7 +77,7 @@ fun compile(shader: Shader): GlShader {
     return shader
 }
 
-object GamePlugin : Plugin {
+class GamePlugin : Plugin {
 
     lateinit var state: MApplicationState
 

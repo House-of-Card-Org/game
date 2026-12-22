@@ -1,12 +1,12 @@
 package org.houseofcards.game.entity
 
-import org.houseofcards.SceneContext
 import org.houseofcards.core.Engine
 import org.houseofcards.core.Font
 import org.houseofcards.core.Sprite
 import org.houseofcards.core.ecs.EntityId
 import org.houseofcards.core.scene.SceneBuilder
 import org.houseofcards.core.ui.*
+import org.houseofcards.game.SceneContext
 import org.joml.Vector4f
 
 fun SceneBuilder.EntityBuilder.hero(

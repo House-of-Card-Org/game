@@ -1,11 +1,11 @@
 package org.houseofcards.game.entity
 
-import org.houseofcards.SceneContext
 import org.houseofcards.core.Font
 import org.houseofcards.core.button
 import org.houseofcards.core.ecs.EntityId
 import org.houseofcards.core.scene.SceneBuilder
 import org.houseofcards.core.ui.*
+import org.houseofcards.game.SceneContext
 
 fun SceneBuilder.EntityBuilder.header(
     context: SceneContext,

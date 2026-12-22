@@ -3,6 +3,7 @@ package org.houseofcards.core.resource
 import org.houseofcards.core.*
 
 data class FontResource(
+    override val loader: ClassLoader,
     override val name: String,
 ) : Resource {
     companion object {
@@ -35,19 +36,11 @@ data class FontResource(
             else -> return value
         }
 
-        val descriptor = when {
-            name.endsWith(".ttf") -> Descriptor(name)
+        val json = open { parseJson(it.bufferedReader().readText()) }
 
-            name.endsWith(".json") -> {
-                val json = open { parseJson(it.bufferedReader().readText()) }
+        val descriptor = json.fromJson<Descriptor>()
 
-                json.fromJson<Descriptor>()
-            }
-
-            else -> error("invalid font $name")
-        }
-
-        val value = engine.open(name) {
+        val value = engine.open(loader, descriptor.name) {
             Font.load(
                 it,
                 descriptor.size,

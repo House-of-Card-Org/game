@@ -1,17 +1,16 @@
 package org.houseofcards.core
 
 import org.houseofcards.core.gl.GlProgram
-import org.houseofcards.core.plugin.PluginClassLoader
 import org.houseofcards.core.plugin.PluginData
 import org.houseofcards.core.plugin.PluginDescriptor
+import org.houseofcards.core.plugin.PluginDirectoryClassLoader
+import org.houseofcards.core.plugin.PluginZipFileClassLoader
 import org.houseofcards.core.resource.Resource
 import org.lwjgl.glfw.GLFW.*
 import org.lwjgl.glfw.GLFWErrorCallback
 import java.io.InputStream
 import java.util.zip.ZipFile
-import kotlin.io.path.Path
-import kotlin.io.path.isDirectory
-import kotlin.io.path.walk
+import kotlin.io.path.*
 import kotlin.math.ceil
 import kotlin.reflect.KClass
 import kotlin.reflect.cast
@@ -19,7 +18,7 @@ import kotlin.reflect.full.isSubclassOf
 import kotlin.reflect.full.primaryConstructor
 import kotlin.time.*
 
-class Engine(title: String) : AutoCloseable, Runnable {
+class Engine(injectedPlugins: List<String>) : AutoCloseable, Runnable {
 
     class ProgramRegistry {
         lateinit var shaded: GlProgram
@@ -76,13 +75,54 @@ class Engine(title: String) : AutoCloseable, Runnable {
         println(glfwGetPlatform())
         println(glfwGetVersionString())
 
-        window = Window(1200, 800, title, true)
+        window = Window(1200, 800, "Engine", true)
 
         val plugins = mutableListOf<PluginData>()
         val instances = mutableListOf<Plugin>()
         val resources = mutableMapOf<KClass<out Resource>, MutableMap<String, Resource>>()
 
         val loader = Thread.currentThread().contextClassLoader
+
+        for (injected in injectedPlugins) {
+            val entry = Path(injected)
+
+            when {
+                entry.isDirectory() -> {
+                    val indexEntry = entry / "index.json"
+                    if (indexEntry.notExists()) {
+                        error("in directory $entry: missing plugin index")
+                    }
+
+                    val pluginDescriptor = indexEntry
+                        .inputStream()
+                        .use { it.bufferedReader().readText() }
+                        .let(::parseJson)
+                        .fromJson<PluginDescriptor>()
+
+                    val pluginLoader = PluginDirectoryClassLoader(entry, loader)
+
+                    plugins += PluginData(pluginDescriptor, pluginLoader)
+                }
+
+                entry.endsWith(".jar") || entry.endsWith(".zip") -> {
+                    val zip = ZipFile(entry.toFile())
+                    val indexEntry = zip.getEntry("index.json")
+                        ?: error("in zip file $entry: missing plugin index")
+
+                    val pluginDescriptor = zip
+                        .getInputStream(indexEntry)
+                        .use { it.bufferedReader().readText() }
+                        .let(::parseJson)
+                        .fromJson<PluginDescriptor>()
+
+                    val pluginLoader = PluginZipFileClassLoader(entry, zip, loader)
+
+                    plugins += PluginData(pluginDescriptor, pluginLoader)
+                }
+
+                else -> continue
+            }
+        }
 
         for (entry in Path("plugins").walk()) {
             if (entry.isDirectory())
@@ -100,14 +140,15 @@ class Engine(title: String) : AutoCloseable, Runnable {
                 .let(::parseJson)
                 .fromJson<PluginDescriptor>()
 
-            val pluginLoader = PluginClassLoader(entry, zip, loader)
+            val pluginLoader = PluginZipFileClassLoader(entry, zip, loader)
 
             plugins += PluginData(pluginDescriptor, pluginLoader)
         }
 
         for (plugin in plugins) {
             for (name in plugin.loader.entries) {
-                val resource = Resource.from(name)
+                val resource = Resource.fromOrNull(plugin.loader, name)
+                    ?: continue
 
                 resources.getOrPut(
                     resource::class,
@@ -173,7 +214,7 @@ class Engine(title: String) : AutoCloseable, Runnable {
         this.resources = resources
 
         for (instance in instances)
-            instance.entry(this)
+            instance.entry()
     }
 
     fun <T : Resource> resource(klass: KClass<out T>, name: String): T {
@@ -195,9 +236,8 @@ class Engine(title: String) : AutoCloseable, Runnable {
         return resources(T::class)
     }
 
-    fun <T> open(name: String, block: (InputStream) -> T): T {
-        return (Thread.currentThread().contextClassLoader.getResourceAsStream(name)
-            ?: error("failed to open resource $name")).use(block)
+    fun <T> open(loader: ClassLoader, name: String, block: (InputStream) -> T): T {
+        return (loader.getResourceAsStream(name) ?: error("failed to open resource $name")).use(block)
     }
 
     fun onStart(block: Engine.() -> Unit) {
