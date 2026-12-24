@@ -1,5 +1,6 @@
 package org.houseofcards.core.gl
 
+import org.houseofcards.core.data.Shader
 import org.lwjgl.opengl.GL20.*
 import org.lwjgl.opengl.GL43.*
 
@@ -39,3 +40,9 @@ class GlShader(type: Type) : AutoCloseable {
 fun shader(type: GlShader.Type, block: GlShader.() -> Unit = {}): GlShader {
     return GlShader(type).apply(block)
 }
+
+fun shader(data: Shader): GlShader =
+    shader(data.stage) {
+        source(data.source)
+        compile()
+    }

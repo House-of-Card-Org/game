@@ -1,6 +1,6 @@
 {
   "stages": [
-    "primary-vertex",
+    "flat-vertex",
     "flat-fragment"
   ],
   "layout": [

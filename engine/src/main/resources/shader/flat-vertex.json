@@ -1,0 +1,4 @@
+{
+  "name": "shader/flat-vertex.glsl",
+  "stage": "vertex"
+}

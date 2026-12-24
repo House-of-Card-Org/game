@@ -13,6 +13,7 @@ import java.util.zip.ZipFile
 import kotlin.io.path.*
 import kotlin.math.ceil
 import kotlin.reflect.KClass
+import kotlin.reflect.KProperty
 import kotlin.reflect.cast
 import kotlin.reflect.full.isSubclassOf
 import kotlin.reflect.full.primaryConstructor
@@ -21,14 +22,50 @@ import kotlin.time.*
 class Engine(injectedPlugins: List<String>) : AutoCloseable, Runnable {
 
     class ProgramRegistry {
-        lateinit var shaded: GlProgram
         lateinit var font: GlProgram
         lateinit var flat: GlProgram
+
+        val named = mutableMapOf<String, GlProgram>()
+
+        operator fun contains(name: String): Boolean =
+            name in named
+
+        operator fun get(name: String): GlProgram =
+            named[name] ?: error("undefined value '$name'")
+
+        operator fun set(name: String, program: GlProgram) {
+            named[name] = program
+        }
+
+        operator fun getValue(thisRef: Any?, property: KProperty<*>): GlProgram =
+            named.getValue(thisRef, property)
+
+        operator fun setValue(thisRef: Any?, property: KProperty<*>, value: GlProgram) {
+            named.setValue(thisRef, property, value)
+        }
     }
 
     class MeshRegistry {
-        lateinit var cube: Mesh
         lateinit var plane: Mesh
+
+        val named = mutableMapOf<String, Mesh>()
+
+        operator fun contains(name: String): Boolean =
+            name in named
+
+        operator fun get(name: String): Mesh =
+            named[name] ?: error("undefined value '$name'")
+
+        operator fun set(name: String, program: Mesh) {
+            named[name] = program
+        }
+
+        operator fun getValue(thisRef: Any?, property: KProperty<*>): Mesh =
+            named.getValue(thisRef, property)
+
+        operator fun setValue(thisRef: Any?, property: KProperty<*>, value: Mesh) {
+            named.setValue(thisRef, property, value)
+        }
     }
 
     private class Layer(
@@ -143,6 +180,24 @@ class Engine(injectedPlugins: List<String>) : AutoCloseable, Runnable {
             val pluginLoader = PluginZipFileClassLoader(entry, zip, loader)
 
             plugins += PluginData(pluginDescriptor, pluginLoader)
+        }
+
+        for (name in listOf(
+            "object/plane.json",
+            "pipeline/flat.json",
+            "pipeline/font.json",
+            "shader/flat-vertex.json",
+            "shader/flat-fragment.json",
+            "shader/font-vertex.json",
+            "shader/font-fragment.json",
+        )) {
+            val resource = Resource.fromOrNull(loader, name)
+                ?: continue
+
+            resources.getOrPut(
+                resource::class,
+                ::mutableMapOf,
+            )[resource.key] = resource
         }
 
         for (plugin in plugins) {

@@ -3,8 +3,6 @@ package org.houseofcards.game
 import com.codedisaster.steamworks.SteamAPI
 import com.codedisaster.steamworks.SteamLibraryLoaderLwjgl3
 import org.houseofcards.core.*
-import org.houseofcards.core.data.Shader
-import org.houseofcards.core.gl.GlShader
 import org.houseofcards.core.gl.program
 import org.houseofcards.core.gl.shader
 import org.houseofcards.core.resource.*
@@ -66,15 +64,6 @@ fun loadCursor(name: String): Long {
         width / 2,
         height / 2,
     )
-}
-
-fun compile(shader: Shader): GlShader {
-    val shader = shader(shader.stage) {
-        source(shader.source)
-        compile()
-    }
-
-    return shader
 }
 
 class GamePlugin : Plugin {
@@ -168,16 +157,12 @@ class GamePlugin : Plugin {
                 }
             }
 
-            val objectCube = resource<ObjectResource>("cube").load()
-            val objectPlane = resource<ObjectResource>("plane").load()
+            mesh["cube"] = resource<ObjectResource>("cube").load(::mesh)
 
-            val primaryVertexShader = resource<ShaderResource>("primary-vertex").load(::compile)
-            val primaryFragmentShader = resource<ShaderResource>("primary-fragment").load(::compile)
-            val fontVertexShader = resource<ShaderResource>("font-vertex").load(::compile)
-            val fontFragmentShader = resource<ShaderResource>("font-fragment").load(::compile)
-            val flatFragmentShader = resource<ShaderResource>("flat-fragment").load(::compile)
+            val primaryVertexShader = resource<ShaderResource>("primary-vertex").load(::shader)
+            val primaryFragmentShader = resource<ShaderResource>("primary-fragment").load(::shader)
 
-            program.shaded = program {
+            program["shaded"] = program {
                 attach(primaryVertexShader)
                 attach(primaryFragmentShader)
 
@@ -185,30 +170,8 @@ class GamePlugin : Plugin {
                 validate()
             }
 
-            program.font = program {
-                attach(fontVertexShader)
-                attach(fontFragmentShader)
-
-                link()
-                validate()
-            }
-
-            program.flat = program {
-                attach(primaryVertexShader)
-                attach(flatFragmentShader)
-
-                link()
-                validate()
-            }
-
             primaryVertexShader.close()
             primaryFragmentShader.close()
-            fontVertexShader.close()
-            fontFragmentShader.close()
-            flatFragmentShader.close()
-
-            mesh.cube = mesh(objectCube)
-            mesh.plane = mesh(objectPlane)
 
             context.titleFont = resource<FontResource>("astro-space").load()
             context.textFont = resource<FontResource>("montserrat").load()
@@ -231,12 +194,8 @@ class GamePlugin : Plugin {
         }
 
         engine.onStop {
-            program.shaded.close()
-            program.font.close()
-            program.flat.close()
-
-            mesh.cube.close()
-            mesh.plane.close()
+            mesh["cube"].close()
+            program["shaded"].close()
 
             context.titleFont.close()
             context.textFont.close()
@@ -260,7 +219,7 @@ class GamePlugin : Plugin {
             glBlendEquation(GL_FUNC_ADD)
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
-            program.shaded.bind { program ->
+            program["shaded"].bind { program ->
                 program.uniform(
                     "u_model",
                     false,
@@ -279,7 +238,7 @@ class GamePlugin : Plugin {
                 program.uniform("u_bound", 0)
                 program.uniform("u_color", Vector4f(1.0f))
 
-                mesh.cube.bind { _, mesh ->
+                mesh["cube"].bind { _, mesh ->
                     glDrawElements(
                         GL_TRIANGLES,
                         mesh.count,
