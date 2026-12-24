@@ -12,4 +12,6 @@ data class LocaleResource(
         .replace('/', '.')
         .substringAfter("$PREFIX.")
         .substringBeforeLast('.')
+
+    override fun close() = Unit
 }

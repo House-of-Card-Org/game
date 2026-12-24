@@ -51,4 +51,6 @@ data class DrawableResource(
 
     context(engine: Engine)
     fun <T> load(block: (Drawable) -> T): T = load().let(block)
+
+    override fun close() = Unit
 }

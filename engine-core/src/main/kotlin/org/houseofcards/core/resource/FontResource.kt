@@ -54,4 +54,8 @@ data class FontResource(
 
     context(engine: Engine)
     fun <T> load(block: (Font) -> T): T = load().let(block)
+
+    override fun close() {
+        cache?.close()
+    }
 }

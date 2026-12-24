@@ -81,9 +81,9 @@ class Engine(injectedPlugins: List<String>) : AutoCloseable, Runnable {
 
     private val slot = (1.0 / 60.0).toDuration(DurationUnit.SECONDS)
 
+    private val resources: Map<KClass<out Resource>, Map<String, Resource>>
     private val plugins: List<PluginData>
     private val instances: List<Plugin>
-    private val resources: Map<KClass<out Resource>, Map<String, Resource>>
 
     val window: Window
 
@@ -114,9 +114,9 @@ class Engine(injectedPlugins: List<String>) : AutoCloseable, Runnable {
 
         window = Window(1200, 800, "Engine", true)
 
+        val resources = mutableMapOf<KClass<out Resource>, MutableMap<String, Resource>>()
         val plugins = mutableListOf<PluginData>()
         val instances = mutableListOf<Plugin>()
-        val resources = mutableMapOf<KClass<out Resource>, MutableMap<String, Resource>>()
 
         val loader = Thread.currentThread().contextClassLoader
 
@@ -264,9 +264,9 @@ class Engine(injectedPlugins: List<String>) : AutoCloseable, Runnable {
         //    +- some-shader.glsl
         //    +- ...
 
+        this.resources = resources
         this.plugins = plugins
         this.instances = instances
-        this.resources = resources
 
         for (instance in instances)
             instance.entry()
@@ -390,6 +390,10 @@ class Engine(injectedPlugins: List<String>) : AutoCloseable, Runnable {
 
         for (plugin in plugins)
             plugin.close()
+
+        for ((klass, group) in resources)
+            for ((key, resource) in group)
+                resource.close()
 
         window.close()
 

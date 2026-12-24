@@ -50,4 +50,6 @@ data class ShaderResource(
 
     context(engine: Engine)
     fun <T> load(block: (Shader) -> T): T = load().let(block)
+
+    override fun close() = Unit
 }

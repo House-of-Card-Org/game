@@ -2,7 +2,7 @@ package org.houseofcards.core.resource
 
 import java.io.InputStream
 
-sealed interface Resource {
+sealed interface Resource : AutoCloseable {
 
     companion object {
         fun fromOrNull(loader: ClassLoader, name: String): Resource? = when {

@@ -49,4 +49,6 @@ data class ObjectResource(
 
     context(engine: Engine)
     fun <T> load(block: (Object) -> T): T = load().let(block)
+
+    override fun close() = Unit
 }

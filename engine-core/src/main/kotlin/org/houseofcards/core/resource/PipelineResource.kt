@@ -66,4 +66,6 @@ data class PipelineResource(
         @all:JsonProperty
         val binding: List<BindingDescriptor>,
     )
+
+    override fun close() = Unit
 }

@@ -12,4 +12,6 @@ data class DataResource(
         .replace('/', '.')
         .substringAfter("$PREFIX.")
         .substringBeforeLast('.')
+
+    override fun close() = Unit
 }
