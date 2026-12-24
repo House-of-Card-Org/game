@@ -5,7 +5,7 @@ import java.awt.image.BufferedImage
 import java.io.InputStream
 import javax.imageio.ImageIO
 
-class Drawable(
+data class Drawable(
     val image: BufferedImage,
     val cols: Int,
     val rows: Int,

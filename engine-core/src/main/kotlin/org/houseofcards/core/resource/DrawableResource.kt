@@ -26,28 +26,30 @@ data class DrawableResource(
         val rows: Int = 1,
     )
 
-    var cache: Drawable? = null
-
-    context(engine: Engine)
-    fun load(): Drawable {
-        when (val value = cache) {
-            null -> Unit
-            else -> return value
-        }
-
+    fun descriptor(): Descriptor {
         val json = open { parseJson(it.bufferedReader().readText()) }
 
-        val descriptor = json.fromJson<Descriptor>()
-
-        val value = engine.open(loader, descriptor.name) {
-            Drawable.load(
-                descriptor,
-                it,
-            )
-        }
-        cache = value
-        return value
+        return json.fromJson<Descriptor>()
     }
+
+    fun <T> descriptor(block: (Descriptor) -> T): T = descriptor().let(block)
+
+    private var cache: Drawable? = null
+
+    context(engine: Engine)
+    fun load(): Drawable =
+        when (val value = cache) {
+            null -> descriptor { descriptor ->
+                engine.open(loader, descriptor.name) {
+                    Drawable.load(
+                        descriptor,
+                        it,
+                    )
+                }.also { cache = it }
+            }
+
+            else -> value
+        }
 
     context(engine: Engine)
     fun <T> load(block: (Drawable) -> T): T = load().let(block)

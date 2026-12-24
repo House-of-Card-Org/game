@@ -27,30 +27,32 @@ data class FontResource(
         val face: Long = 0L,
     )
 
-    var cache: Font? = null
-
-    context(engine: Engine)
-    fun load(): Font {
-        when (val value = cache) {
-            null -> Unit
-            else -> return value
-        }
-
+    fun descriptor(): Descriptor {
         val json = open { parseJson(it.bufferedReader().readText()) }
 
-        val descriptor = json.fromJson<Descriptor>()
-
-        val value = engine.open(loader, descriptor.name) {
-            Font.load(
-                it,
-                descriptor.size,
-                descriptor.scale,
-                descriptor.face,
-            )
-        }
-        cache = value
-        return value
+        return json.fromJson<Descriptor>()
     }
+
+    fun <T> descriptor(block: (Descriptor) -> T): T = descriptor().let(block)
+
+    private var cache: Font? = null
+
+    context(engine: Engine)
+    fun load(): Font =
+        when (val value = cache) {
+            null -> descriptor { descriptor ->
+                engine.open(loader, descriptor.name) {
+                    Font.load(
+                        it,
+                        descriptor.size,
+                        descriptor.scale,
+                        descriptor.face,
+                    )
+                }.also { cache = it }
+            }
+
+            else -> value
+        }
 
     context(engine: Engine)
     fun <T> load(block: (Font) -> T): T = load().let(block)

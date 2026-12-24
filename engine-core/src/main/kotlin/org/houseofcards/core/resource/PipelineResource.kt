@@ -2,6 +2,8 @@ package org.houseofcards.core.resource
 
 import org.houseofcards.core.JsonProperty
 import org.houseofcards.core.JsonSerializable
+import org.houseofcards.core.fromJson
+import org.houseofcards.core.parseJson
 
 data class PipelineResource(
     override val loader: ClassLoader,
@@ -66,6 +68,14 @@ data class PipelineResource(
         @all:JsonProperty
         val binding: List<BindingDescriptor>,
     )
+
+    fun descriptor(): Descriptor {
+        val json = open { parseJson(it.bufferedReader().readText()) }
+
+        return json.fromJson<Descriptor>()
+    }
+
+    fun <T> descriptor(block: (Descriptor) -> T): T = descriptor().let(block)
 
     override fun close() = Unit
 }
