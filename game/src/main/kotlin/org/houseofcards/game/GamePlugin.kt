@@ -3,6 +3,7 @@ package org.houseofcards.game
 import com.codedisaster.steamworks.SteamAPI
 import com.codedisaster.steamworks.SteamLibraryLoaderLwjgl3
 import org.houseofcards.core.*
+import org.houseofcards.core.data.Drawable
 import org.houseofcards.core.gl.program
 import org.houseofcards.core.gl.shader
 import org.houseofcards.core.resource.*
@@ -28,12 +29,10 @@ import org.lwjgl.opengl.GLUtil.setupDebugMessageCallback
 import org.lwjgl.system.MemoryUtil.NULL
 import kotlin.time.DurationUnit
 
-context(engine: Engine)
-fun loadCursor(name: String): Long {
+fun cursor(data: Drawable): Long {
     val div = 20
 
-    val drawable = engine.resource<DrawableResource>(name).load()
-    val image = drawable.image
+    val image = data.image
 
     val width = image.width / div
     val height = image.height / div
@@ -133,9 +132,9 @@ class GamePlugin : Plugin {
 
             window.show()
 
-            val cursorNormal = loadCursor("cursor.10")
-            val cursorHover = loadCursor("cursor.11")
-            val cursorScroll = loadCursor("cursor.12")
+            val cursorNormal = engine.resource<DrawableResource>("cursor.10").load(::cursor)
+            val cursorHover = engine.resource<DrawableResource>("cursor.11").load(::cursor)
+            val cursorScroll = engine.resource<DrawableResource>("cursor.12").load(::cursor)
 
             window.setCursor(GLFW_ARROW_CURSOR, cursorNormal)
             window.setCursor(GLFW_POINTING_HAND_CURSOR, cursorHover)
