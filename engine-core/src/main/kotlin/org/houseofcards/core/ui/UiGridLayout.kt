@@ -8,6 +8,7 @@ import org.houseofcards.core.ecs.EntityId
 import org.houseofcards.core.scene.SceneData
 import org.houseofcards.core.scene.SceneState
 import org.joml.Vector2f
+import org.joml.minus
 
 class UiGridLayout(override val entity: EntityId) : UiLayout {
 
@@ -41,7 +42,7 @@ class UiGridLayout(override val entity: EntityId) : UiLayout {
         layouts: List<UiLayout>,
         available: Vector2f,
     ): Vector2f {
-        val columns = Layout.resolveGridColumns(
+        val columns = resolveGridColumns(
             available,
             columns,
             gap,
