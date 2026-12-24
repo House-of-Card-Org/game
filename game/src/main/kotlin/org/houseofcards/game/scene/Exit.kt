@@ -7,8 +7,8 @@ import org.houseofcards.core.ui.*
 import org.houseofcards.game.SceneContext
 import org.joml.Vector4f
 
+context(context: SceneContext)
 fun SceneBuilder.exit(
-    context: SceneContext,
     cancel: UiValue<Unit>,
     confirm: UiValue<Unit>,
 ): EntityId = entity {

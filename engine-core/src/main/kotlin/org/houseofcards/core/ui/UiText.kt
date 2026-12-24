@@ -7,7 +7,6 @@ import org.houseofcards.core.scene.SceneData
 import org.houseofcards.core.scene.SceneState
 import org.joml.Vector2f
 import org.joml.Vector4f
-import org.joml.plus
 
 class UiText(override val entity: EntityId) : UiDrawable {
 

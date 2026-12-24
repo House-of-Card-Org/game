@@ -7,7 +7,8 @@ import org.houseofcards.game.SceneContext
 import org.houseofcards.game.entity.header
 import org.joml.Vector4f
 
-fun SceneBuilder.credits(context: SceneContext): EntityId = entity {
+context(context: SceneContext)
+fun SceneBuilder.credits(): EntityId = entity {
     this.enable = false
 
     component(::UiRoot)
@@ -24,7 +25,6 @@ fun SceneBuilder.credits(context: SceneContext): EntityId = entity {
 
     entity {
         header(
-            context,
             { context.entry },
             { "Credits" },
             { context.titleFont },

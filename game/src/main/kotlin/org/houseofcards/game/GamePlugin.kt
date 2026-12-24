@@ -11,7 +11,6 @@ import org.houseofcards.core.scene.SceneState
 import org.houseofcards.core.scene.scene
 import org.houseofcards.game.model.MApplicationState
 import org.houseofcards.game.model.MHero
-import org.houseofcards.game.model.MLocale
 import org.houseofcards.game.scene.*
 import org.joml.Matrix4f
 import org.joml.Vector4f
@@ -87,34 +86,33 @@ class GamePlugin : Plugin {
         state = MApplicationState.load()
 
         val locales = engine.resources<LocaleResource>()
-            .map { it.open { stream -> stream.bufferedReader().readText() } }
-            .map { parseJson(it) }
-            .map { it.fromJson<MLocale>() }
+            .map(LocaleResource::descriptor)
         val heroes = engine.resources<DataResource>()
-            .map { it.open { stream -> stream.bufferedReader().readText() } }
-            .map { parseJson(it) }
+            .map(DataResource::raw)
             .map { it.fromJson<MHero>() }
 
-        val context = SceneContext()
-        context.data = scene {
-            context.entry = entry(context)
-            context.newGame = newGame(context)
-            context.initialCards = initialCards(context)
-            context.settings = settings(context)
-            context.credits = credits(context)
+        val context = SceneContext().apply {
+            data = scene {
+                entry = entry()
+                newGame = newGame()
+                initialCards = initialCards()
+                settings = settings()
+                credits = credits()
 
-            context.exit = exit(
-                context,
-                {
-                    context.state.enable(context.exit, false)
-                },
-                {
-                    context.active(context.entry)
-                },
-            )
+                exit = exit(
+                    {
+                        state.enable(exit, false)
+                    },
+                    {
+                        active(entry)
+                    },
+                )
+            }
+
+            state = SceneState()
+
+            active(entry)
         }
-        context.state = SceneState()
-        context.active(context.entry)
 
         var angleX = 0.0
         var angleY = 0.0

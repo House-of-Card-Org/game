@@ -8,7 +8,8 @@ import org.houseofcards.game.entity.header
 import org.houseofcards.game.entity.hero
 import org.joml.Vector4f
 
-fun SceneBuilder.newGame(context: SceneContext): EntityId = entity {
+context(context: SceneContext)
+fun SceneBuilder.newGame(): EntityId = entity {
     this.enable = false
 
     component(::UiRoot)
@@ -25,7 +26,6 @@ fun SceneBuilder.newGame(context: SceneContext): EntityId = entity {
 
     entity {
         header(
-            context,
             { context.entry },
             { "Select your Hero" },
             { context.titleFont },
@@ -51,7 +51,6 @@ fun SceneBuilder.newGame(context: SceneContext): EntityId = entity {
             for (i in 0 until 24) {
                 entity {
                     hero(
-                        context,
                         { context.initialCards },
                         "Hero ${i + 1}",
                         { context.titleFont },

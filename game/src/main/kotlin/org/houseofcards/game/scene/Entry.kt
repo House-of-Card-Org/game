@@ -8,7 +8,8 @@ import org.houseofcards.core.ui.*
 import org.houseofcards.game.SceneContext
 import org.joml.Vector4f
 
-fun SceneBuilder.entry(context: SceneContext): EntityId = entity {
+context(context: SceneContext)
+fun SceneBuilder.entry(): EntityId = entity {
     this.enable = false
 
     component(::UiRoot)

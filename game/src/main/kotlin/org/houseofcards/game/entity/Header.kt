@@ -7,8 +7,8 @@ import org.houseofcards.core.scene.SceneBuilder
 import org.houseofcards.core.ui.*
 import org.houseofcards.game.SceneContext
 
+context(context: SceneContext)
 fun SceneBuilder.EntityBuilder.header(
-    context: SceneContext,
     prev: UiValue<EntityId>,
     label: UiValue<String>,
     titleFont: UiValue<Font>,

@@ -9,8 +9,8 @@ import org.houseofcards.core.ui.*
 import org.houseofcards.game.SceneContext
 import org.joml.Vector4f
 
+context(context: SceneContext)
 fun SceneBuilder.EntityBuilder.hero(
-    context: SceneContext,
     next: UiValue<EntityId>,
     text: String,
     font: UiValue<Font>,
