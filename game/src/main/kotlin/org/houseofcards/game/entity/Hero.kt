@@ -46,7 +46,7 @@ fun SceneBuilder.EntityBuilder.hero(
         this.frame = {
             val engine = contextOf<Engine>()
 
-            engine.count / 4
+            (engine.time.inWholeMilliseconds / 80L).toInt()
         }
         this.mode = UiSprite.Mode.FIT
         this.align = UiSprite.Axis(

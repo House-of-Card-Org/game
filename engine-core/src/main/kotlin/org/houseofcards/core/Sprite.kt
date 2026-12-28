@@ -52,7 +52,10 @@ data class Sprite(
     }
 }
 
-fun sprite(drawable: Drawable): Sprite {
+fun spriteAlpha(drawable: Drawable): Sprite =
+    sprite(drawable, onlyAlpha = true)
+
+fun sprite(drawable: Drawable, onlyAlpha: Boolean = false): Sprite {
     val image = drawable.image
     val cols = drawable.cols
     val rows = drawable.rows
@@ -81,10 +84,21 @@ fun sprite(drawable: Drawable): Sprite {
             .createByteBuffer(data.data.size)
             .apply {
                 for (i in data.data.indices step 4) {
-                    put(data.data[i + 3])
-                    put(data.data[i + 2])
-                    put(data.data[i + 1])
-                    put(data.data[i + 0])
+                    when {
+                        onlyAlpha -> {
+                            put(data.data[i + 0])
+                            put(data.data[i + 0])
+                            put(data.data[i + 0])
+                            put(data.data[i + 0])
+                        }
+
+                        else -> {
+                            put(data.data[i + 3])
+                            put(data.data[i + 2])
+                            put(data.data[i + 1])
+                            put(data.data[i + 0])
+                        }
+                    }
                 }
             }
             .flip()

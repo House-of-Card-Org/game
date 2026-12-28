@@ -79,7 +79,7 @@ class Engine(injectedPlugins: List<String>) : AutoCloseable, Runnable {
 
     private val layers = mutableListOf<Layer>()
 
-    private val slot = (1.0 / 60.0).toDuration(DurationUnit.SECONDS)
+    private val slot = (1.0 / 120.0).toDuration(DurationUnit.SECONDS)
 
     private val resources: Map<KClass<out Resource>, Map<String, Resource>>
     private val plugins: List<PluginData>
@@ -87,10 +87,15 @@ class Engine(injectedPlugins: List<String>) : AutoCloseable, Runnable {
 
     val window: Window
 
-    var frame: Instant? = null
+    var start: Instant = Instant.DISTANT_FUTURE
+        private set
+    var frame: Instant = Instant.DISTANT_FUTURE
         private set
     var delta: Duration = Duration.ZERO
         private set
+
+    val time: Duration
+        get() = frame - start
 
     var count: Int = 0
         private set
@@ -328,13 +333,18 @@ class Engine(injectedPlugins: List<String>) : AutoCloseable, Runnable {
     override fun run() {
         onStart.forEach(this::apply)
 
-        frame = null
+        val now = Clock.System.now()
+        start = now
+        frame = now
 
         while (true) {
             if (frame()) {
                 break
             }
         }
+
+        start = Instant.DISTANT_FUTURE
+        frame = Instant.DISTANT_FUTURE
 
         onStop.forEach(this::apply)
     }
@@ -349,10 +359,7 @@ class Engine(injectedPlugins: List<String>) : AutoCloseable, Runnable {
             return true
 
         val now = Clock.System.now()
-        when (val t = frame) {
-            null -> Unit
-            else -> delta = now - t
-        }
+        delta = now - frame
         frame = now
 
         window.pollKeys()
@@ -391,8 +398,8 @@ class Engine(injectedPlugins: List<String>) : AutoCloseable, Runnable {
         for (plugin in plugins)
             plugin.close()
 
-        for ((klass, group) in resources)
-            for ((key, resource) in group)
+        for ((_, group) in resources)
+            for ((_, resource) in group)
                 resource.close()
 
         window.close()

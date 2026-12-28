@@ -217,6 +217,7 @@ class Window : AutoCloseable {
 
         glfwSetInputMode(window, GLFW_STICKY_KEYS, GLFW_TRUE)
         glfwSetInputMode(window, GLFW_LOCK_KEY_MODS, GLFW_TRUE)
+        glfwSetInputMode(window, GLFW_CURSOR, GLFW_CURSOR_HIDDEN)
 
         val width = IntArray(1)
         val height = IntArray(1)

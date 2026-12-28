@@ -3,7 +3,6 @@ package org.houseofcards.game
 import com.codedisaster.steamworks.SteamAPI
 import com.codedisaster.steamworks.SteamLibraryLoaderLwjgl3
 import org.houseofcards.core.*
-import org.houseofcards.core.data.Drawable
 import org.houseofcards.core.gl.program
 import org.houseofcards.core.gl.shader
 import org.houseofcards.core.resource.*
@@ -14,9 +13,6 @@ import org.houseofcards.game.model.MHero
 import org.houseofcards.game.scene.*
 import org.joml.Matrix4f
 import org.joml.Vector4f
-import org.lwjgl.BufferUtils
-import org.lwjgl.glfw.GLFW.*
-import org.lwjgl.glfw.GLFWImage
 import org.lwjgl.opengl.GL11.*
 import org.lwjgl.opengl.GL13.GL_MULTISAMPLE
 import org.lwjgl.opengl.GL14.GL_FUNC_ADD
@@ -28,45 +24,21 @@ import org.lwjgl.opengl.GLUtil.setupDebugMessageCallback
 import org.lwjgl.system.MemoryUtil.NULL
 import kotlin.time.DurationUnit
 
-fun cursor(data: Drawable): Long {
-    val div = 20
-
-    val image = data.image
-
-    val width = image.width / div
-    val height = image.height / div
-
-    val buffer = BufferUtils
-        .createByteBuffer(width * height * 4)
-        .apply {
-            for (y in 0 until image.height step div) {
-                for (x in 0 until image.width step div) {
-                    val rgb = image.getRGB(x, y)
-                    put(0xFF.toByte())
-                    put(0xFF.toByte())
-                    put(0xFF.toByte())
-                    put(((rgb shr 0x18) and 0xFF).toByte())
-                }
-            }
-            flip()
-        }
-
-    return glfwCreateCursor(
-        GLFWImage
-            .create()
-            .set(
-                width,
-                height,
-                buffer,
-            ),
-        width / 2,
-        height / 2,
-    )
-}
-
 class GamePlugin : Plugin {
 
+    enum class Cursor {
+        NORMAL,
+        HOVER,
+        SCROLL,
+    }
+
     lateinit var state: MApplicationState
+
+    lateinit var cursorNormal: Sprite
+    lateinit var cursorHover: Sprite
+    lateinit var cursorScroll: Sprite
+
+    var cursor: Cursor = Cursor.NORMAL
 
     context(engine: Engine)
     override fun entry() {
@@ -130,13 +102,9 @@ class GamePlugin : Plugin {
 
             window.show()
 
-            val cursorNormal = engine.resource<DrawableResource>("cursor.10").load(::cursor)
-            val cursorHover = engine.resource<DrawableResource>("cursor.11").load(::cursor)
-            val cursorScroll = engine.resource<DrawableResource>("cursor.12").load(::cursor)
-
-            window.setCursor(GLFW_ARROW_CURSOR, cursorNormal)
-            window.setCursor(GLFW_POINTING_HAND_CURSOR, cursorHover)
-            window.setCursor(GLFW_RESIZE_ALL_CURSOR, cursorScroll)
+            cursorNormal = engine.resource<DrawableResource>("cursor.10").load(::spriteAlpha)
+            cursorHover = engine.resource<DrawableResource>("cursor.11").load(::spriteAlpha)
+            cursorScroll = engine.resource<DrawableResource>("cursor.12").load(::spriteAlpha)
 
             window.onPointer { location, delta, button, action ->
                 val scrolling: Boolean
@@ -147,10 +115,10 @@ class GamePlugin : Plugin {
                     interacting = Layout.interact(location, button, action)
                 }
 
-                when {
-                    interacting -> window.setCursor(GLFW_POINTING_HAND_CURSOR)
-                    scrolling -> window.setCursor(GLFW_RESIZE_ALL_CURSOR)
-                    else -> window.setCursor(GLFW_ARROW_CURSOR)
+                cursor = when {
+                    interacting -> Cursor.HOVER
+                    scrolling -> Cursor.SCROLL
+                    else -> Cursor.NORMAL
                 }
             }
 
@@ -199,6 +167,10 @@ class GamePlugin : Plugin {
 
             for (sprite in context.sprites)
                 sprite.close()
+
+            cursorNormal.close()
+            cursorHover.close()
+            cursorScroll.close()
         }
 
         engine.layer(true) {
@@ -259,6 +231,59 @@ class GamePlugin : Plugin {
             context(context.data, context.state) {
                 Layout.layout()
                 Layout.draw()
+            }
+
+            glDisable(GL_BLEND)
+        }
+
+        engine.layer(true) {
+            glEnable(GL_BLEND)
+
+            glBlendEquation(GL_FUNC_ADD)
+            glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
+
+            val position = window.cursorPosition
+            val sprite = when (cursor) {
+                Cursor.NORMAL -> cursorNormal
+                Cursor.HOVER -> cursorHover
+                Cursor.SCROLL -> cursorScroll
+            }
+
+            program.flat.bind { program ->
+                program.uniform(
+                    "u_model",
+                    false,
+                    Matrix4f()
+                        .translate(
+                            position.x - 24.0f,
+                            position.y - 24.0f,
+                            0.0f,
+                        )
+                        .scale(
+                            48.0f,
+                            48.0f,
+                            1.0f,
+                        ),
+                )
+                program.uniform(
+                    "u_projection",
+                    false,
+                    engine.window.viewportProjection,
+                )
+
+                program.uniform("u_bound", 1)
+                program.uniform("u_color", Vector4f(1.0f))
+
+                sprite.atlas.bind(0) {
+                    sprite.frames[0].bind { _, mesh ->
+                        glDrawElements(
+                            GL_TRIANGLES,
+                            mesh.count,
+                            GL_UNSIGNED_INT,
+                            NULL,
+                        )
+                    }
+                }
             }
 
             glDisable(GL_BLEND)
