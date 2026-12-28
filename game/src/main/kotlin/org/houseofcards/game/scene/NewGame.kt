@@ -48,13 +48,14 @@ fun SceneBuilder.newGame(): EntityId = entity {
                 this.gap.set(20.0f)
             }
 
-            for (i in 0 until 24) {
+            for (hero in context.heroes) {
                 entity {
                     hero(
-                        { context.initialCards },
-                        "Hero ${i + 1}",
-                        { context.titleFont },
-                        { context.sprites[i % context.sprites.size] },
+                        next = { context.initialCards },
+                        text = context.locale.label(hero.id),
+                        font = { context.titleFont },
+                        symbol = { hero.symbol?.let(context.sprites::get) },
+                        poster = { hero.poster?.let(context.sprites::get) },
                     )
                 }
             }

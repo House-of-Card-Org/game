@@ -14,7 +14,8 @@ fun SceneBuilder.EntityBuilder.hero(
     next: UiValue<EntityId>,
     text: String,
     font: UiValue<Font>,
-    sprite: UiValue<Sprite>,
+    symbol: UiValue<Sprite?>,
+    poster: UiValue<Sprite?>,
 ) {
     component(::UiFlexLayout) {
         this.width = UiDimension.Fill
@@ -23,6 +24,7 @@ fun SceneBuilder.EntityBuilder.hero(
         this.padding = UiInset(20.0f)
         this.align = UiAlign.CENTER
         this.justify = UiAlign.CENTER
+        this.direction = UiDirection.VERTICAL
     }
     val button = component(::UiButton) {
         this.action = {
@@ -42,7 +44,7 @@ fun SceneBuilder.EntityBuilder.hero(
         }
     }
     component(::UiSprite) {
-        this.sprite = sprite
+        this.sprite = poster
         this.frame = {
             val engine = contextOf<Engine>()
 
@@ -56,11 +58,33 @@ fun SceneBuilder.EntityBuilder.hero(
     }
 
     entity {
-        component(::UiFlexLayout)
+        component(::UiFlexLayout) {
+            this.width = UiDimension.Fill
+            this.height = UiDimension.Fill
+        }
+        component(::UiSprite) {
+            this.sprite = symbol
+            this.frame = {
+                val engine = contextOf<Engine>()
+
+                (engine.time.inWholeMilliseconds / 80L).toInt()
+            }
+            this.mode = UiSprite.Mode.FIT
+            this.align = UiSprite.Axis(
+                UiSprite.Align.CENTER,
+                UiSprite.Align.CENTER,
+            )
+        }
+    }
+
+    entity {
+        component(::UiFlexLayout) {
+            this.maxWidth = UiDimension.Fixed(300.0f)
+        }
         component(::UiText) {
             this.text = { text }
             this.font = font
-            this.scale = 1.5f
+            this.scale = 1.0f
         }
     }
 }

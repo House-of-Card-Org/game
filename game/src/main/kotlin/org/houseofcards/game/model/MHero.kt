@@ -8,5 +8,9 @@ class MHero(
     @all:JsonProperty
     val id: String,
     @all:JsonProperty
+    val symbol: String? = null,
+    @all:JsonProperty
+    val poster: String? = null,
+    @all:JsonProperty
     val cards: List<MCard> = emptyList(),
 )

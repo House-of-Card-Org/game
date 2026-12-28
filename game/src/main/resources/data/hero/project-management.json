@@ -1,5 +1,7 @@
 {
   "id": "project-management",
+  "symbol": "fire.03",
+  "poster": "player.run",
   "cards": [
     {
       "id": "1",

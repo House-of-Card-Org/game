@@ -285,7 +285,15 @@ class Engine(injectedPlugins: List<String>) : AutoCloseable, Runnable {
 
     fun <T : Resource> resources(klass: KClass<out T>): List<T> {
         val entries = resources.getOrDefault(klass, emptyMap())
-        return entries.values.map(klass::cast)
+        return entries.values
+            .map(klass::cast)
+    }
+
+    fun <T : Resource> resources(klass: KClass<out T>, prefix: String): List<T> {
+        val entries = resources.getOrDefault(klass, emptyMap())
+        return entries.values
+            .filter { it.key.startsWith(prefix) }
+            .map(klass::cast)
     }
 
     inline fun <reified T : Resource> resource(name: String): T {
@@ -294,6 +302,10 @@ class Engine(injectedPlugins: List<String>) : AutoCloseable, Runnable {
 
     inline fun <reified T : Resource> resources(): List<T> {
         return resources(T::class)
+    }
+
+    inline fun <reified T : Resource> resources(prefix: String): List<T> {
+        return resources(T::class, prefix)
     }
 
     fun <T> open(loader: ClassLoader, name: String, block: (InputStream) -> T): T {

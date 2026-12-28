@@ -60,10 +60,9 @@ class GamePlugin : Plugin {
         val locales = engine.resources<LocaleResource>()
             .map(LocaleResource::descriptor)
             .associateBy(LocaleResource.Descriptor::id)
-        val heroes = engine.resources<DataResource>()
+        val heroes = engine.resources<DataResource>("hero.")
             .map(DataResource::raw)
             .map { it.fromJson<MHero>() }
-            .associateBy(MHero::id)
 
         val locale = LocaleMap(locales.getValue("de-DE").values)
 
@@ -148,14 +147,15 @@ class GamePlugin : Plugin {
             context.titleFont = resource<FontResource>("astro-space").load()
             context.textFont = resource<FontResource>("montserrat").load()
 
-            context.sprites = arrayOf(
-                resource<DrawableResource>("player.idle").load(::sprite),
-                resource<DrawableResource>("player.run").load(::sprite),
-                resource<DrawableResource>("player.roll").load(::sprite),
-                resource<DrawableResource>("player.crouch-walk").load(::sprite),
-                resource<DrawableResource>("player.attack-no-movement").load(::sprite),
-                resource<DrawableResource>("player.attack-combo-no-movement").load(::sprite),
-            )
+            context.sprites = setOf(
+                "player.idle",
+                "player.run",
+                "player.roll",
+                "player.crouch-walk",
+                "player.attack-no-movement",
+                "player.attack-combo-no-movement",
+                "fire.03",
+            ).associateWith { resource<DrawableResource>(it).load(::sprite) }
         }
 
         engine.onFrame {
@@ -172,7 +172,7 @@ class GamePlugin : Plugin {
             context.titleFont.close()
             context.textFont.close()
 
-            for (sprite in context.sprites)
+            for ((_, sprite) in context.sprites)
                 sprite.close()
 
             cursorNormal.close()

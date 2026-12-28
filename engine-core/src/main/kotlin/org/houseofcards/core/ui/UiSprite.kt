@@ -27,7 +27,7 @@ class UiSprite(override val entity: EntityId) : UiDrawable {
 
     data class Axis(val x: Align, val y: Align)
 
-    lateinit var sprite: UiValue<Sprite>
+    lateinit var sprite: UiValue<Sprite?>
 
     var frame: UiValue<Int> = { 0 }
     var scale: Float = 1.0f
@@ -42,16 +42,21 @@ class UiSprite(override val entity: EntityId) : UiDrawable {
     override fun measure(
         constraints: UiConstraints,
     ): UiMeasureResult {
-        val sprite = sprite()
+        return when (val sprite = sprite()) {
+            null -> UiMeasureResult(
+                constraints.minWidth,
+                constraints.minHeight,
+            )
 
-        return UiMeasureResult(
-            (scale * sprite.frameWidth)
-                .coerceAtLeast(constraints.minWidth)
-                .coerceAtMost(constraints.maxWidth),
-            (scale * sprite.frameHeight)
-                .coerceAtLeast(constraints.minHeight)
-                .coerceAtMost(constraints.maxHeight),
-        )
+            else -> UiMeasureResult(
+                (scale * sprite.frameWidth)
+                    .coerceAtLeast(constraints.minWidth)
+                    .coerceAtMost(constraints.maxWidth),
+                (scale * sprite.frameHeight)
+                    .coerceAtLeast(constraints.minHeight)
+                    .coerceAtMost(constraints.maxHeight),
+            )
+        }
     }
 
     context(
@@ -64,7 +69,7 @@ class UiSprite(override val entity: EntityId) : UiDrawable {
         size: Vector2f,
         padding: UiInset,
     ) {
-        val sprite = sprite()
+        val sprite = sprite() ?: return
         val frame = frame()
 
         val aspect = sprite.frameWidth.toFloat() / sprite.frameHeight.toFloat()

@@ -9,7 +9,7 @@ import org.houseofcards.game.model.MHero
 
 class SceneContext(
     val locale: LocaleMap,
-    val heroes: Map<String, MHero>,
+    val heroes: List<MHero>,
 ) {
     lateinit var data: SceneData
     lateinit var state: SceneState
@@ -17,7 +17,7 @@ class SceneContext(
     lateinit var titleFont: Font
     lateinit var textFont: Font
 
-    lateinit var sprites: Array<Sprite>
+    lateinit var sprites: Map<String, Sprite>
 
     var entry: EntityId = EntityId.NULL
     var newGame: EntityId = EntityId.NULL
