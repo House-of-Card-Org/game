@@ -25,10 +25,10 @@ fun SceneBuilder.credits(): EntityId = entity {
 
     entity {
         header(
-            { context.entry },
-            { "Credits" },
-            { context.titleFont },
-            { context.textFont },
+            prev = { context.entry },
+            label = { context.locale.menuCreditsTitle },
+            titleFont = { context.titleFont },
+            textFont = { context.textFont },
         )
     }
 

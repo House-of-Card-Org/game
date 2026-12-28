@@ -29,7 +29,7 @@ fun SceneBuilder.entry(): EntityId = entity {
             this.padding = UiInset(bottom = 20.0f)
         }
         component(::UiText) {
-            this.text = { "House of Cards" }
+            this.text = { context.locale.menuTitle }
             this.font = { context.titleFont }
             this.scale = 2.5f
         }
@@ -48,7 +48,7 @@ fun SceneBuilder.entry(): EntityId = entity {
 
     entity {
         button(
-            text = { "New Game" },
+            text = { context.locale.menuMainNewGame },
             font = { context.textFont },
             layout = { this.width = UiDimension.Fixed(400.0f) },
         ) { context.active(context.newGame) }
@@ -56,7 +56,7 @@ fun SceneBuilder.entry(): EntityId = entity {
 
     entity {
         button(
-            text = { "Settings" },
+            text = { context.locale.menuMainSettings },
             font = { context.textFont },
             layout = { this.width = UiDimension.Fixed(400.0f) },
         ) { context.active(context.settings) }
@@ -64,7 +64,7 @@ fun SceneBuilder.entry(): EntityId = entity {
 
     entity {
         button(
-            text = { "Credits" },
+            text = { context.locale.menuMainCredits },
             font = { context.textFont },
             layout = { this.width = UiDimension.Fixed(400.0f) },
         ) { context.active(context.credits) }
@@ -72,7 +72,7 @@ fun SceneBuilder.entry(): EntityId = entity {
 
     entity {
         button(
-            text = { "Exit Game" },
+            text = { context.locale.menuMainExit },
             font = { context.textFont },
             layout = { this.width = UiDimension.Fixed(400.0f) },
         ) { contextOf<Engine>().interrupt() }

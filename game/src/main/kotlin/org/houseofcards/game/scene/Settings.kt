@@ -25,10 +25,10 @@ fun SceneBuilder.settings(): EntityId = entity {
 
     entity {
         header(
-            { context.entry },
-            { "Settings" },
-            { context.titleFont },
-            { context.textFont },
+            prev = { context.entry },
+            label = { context.locale.menuSettingsTitle },
+            titleFont = { context.titleFont },
+            textFont = { context.textFont },
         )
     }
 
@@ -43,7 +43,7 @@ fun SceneBuilder.settings(): EntityId = entity {
         entity {
             component(::UiFlexLayout)
             component(::UiText) {
-                this.text = { "TODO" }
+                this.text = { "Settings here" }
                 this.font = { context.textFont }
             }
         }

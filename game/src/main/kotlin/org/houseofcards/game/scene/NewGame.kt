@@ -26,10 +26,10 @@ fun SceneBuilder.newGame(): EntityId = entity {
 
     entity {
         header(
-            { context.entry },
-            { "Select your Hero" },
-            { context.titleFont },
-            { context.textFont },
+            prev = { context.entry },
+            label = { context.locale.menuNewGameTitle },
+            titleFont = { context.titleFont },
+            textFont = { context.textFont },
         )
     }
 

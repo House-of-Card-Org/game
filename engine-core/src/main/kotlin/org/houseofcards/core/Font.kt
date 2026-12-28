@@ -41,6 +41,20 @@ class Font(
             )
         }
 
+        private val fallback = mapOf(
+            'Ä'.code to "Ae",
+            'Ö'.code to "Oe",
+            'Ü'.code to "Ue",
+            'ä'.code to "ae",
+            'ö'.code to "oe",
+            'ü'.code to "ue",
+            'ß'.code to "ss",
+            '§'.code to "$$",
+            'µ'.code to "mu",
+            '@'.code to "at",
+            '€'.code to "eu",
+        )
+
         fun load(
             stream: InputStream,
             fontSize: Int,
@@ -123,9 +137,20 @@ class Font(
     private val chars = mutableMapOf<Int, CharData>()
     private val cache = mutableMapOf<String, Mesh>()
 
-    private fun charData(cp: Int): CharData {
-        val str = String(intArrayOf(cp), 0, 1)
-        return chars[cp] ?: error("missing char data for '$str'")
+    private fun charData(cp: Int): List<CharData> {
+        return when (val data = chars[cp]) {
+            null -> {
+                when (val mc = fallback[cp]) {
+                    null -> error("missing char data for '${Char(cp)}'")
+                    else -> buildList {
+                        for (cp in mc.codePoints())
+                            this += charData(cp)
+                    }
+                }
+            }
+
+            else -> listOf(data)
+        }
     }
 
     init {
@@ -370,21 +395,21 @@ class Font(
         var maxY = Float.NEGATIVE_INFINITY
 
         for (cp in text.codePoints()) {
-            val data = charData(cp)
+            for (data in charData(cp)) {
+                val left = offsetX + data.bearing.x
+                val right = left + data.size.x
+                val top = -data.bearing.y
+                val bottom = top + data.size.y
 
-            val left = offsetX + data.bearing.x
-            val right = left + data.size.x
-            val top = -data.bearing.y
-            val bottom = top + data.size.y
+                if (data.size.x > 0.0f && data.size.y > 0.0f) {
+                    minX = minOf(minX, left)
+                    minY = minOf(minY, top)
+                    maxX = maxOf(maxX, right)
+                    maxY = maxOf(maxY, bottom)
+                }
 
-            if (data.size.x > 0.0f && data.size.y > 0.0f) {
-                minX = minOf(minX, left)
-                minY = minOf(minY, top)
-                maxX = maxOf(maxX, right)
-                maxY = maxOf(maxY, bottom)
+                offsetX += data.advance.x
             }
-
-            offsetX += data.advance.x
         }
 
         if (minX == Float.POSITIVE_INFINITY)
@@ -407,9 +432,9 @@ class Font(
         var advance = 0.0f
 
         for (cp in text.codePoints()) {
-            val data = charData(cp)
-
-            advance += data.advance.x
+            for (data in charData(cp)) {
+                advance += data.advance.x
+            }
         }
 
         return advance
@@ -507,51 +532,52 @@ class Font(
         if (mesh == null) {
             val bounds = measureLineBounds(text)
 
-            val vertices = Array(text.length * 4) { Vertex(Vector2f(), Vector2f()) }
-            val elements = IntArray(text.length * 6)
+            val vertices = mutableListOf<Vertex>()
+            val elements = mutableListOf<Int>()
 
-            var i = 0
             var offsetX = 0.0f
 
             for (cp in text.codePoints()) {
-                val data = charData(cp)
+                for (data in charData(cp)) {
+                    val left = offsetX + data.bearing.x - bounds.left
+                    val right = left + data.size.x
 
-                val left = offsetX + data.bearing.x - bounds.left
-                val right = left + data.size.x
+                    val top = -data.bearing.y - bounds.top
+                    val bottom = top + data.size.y
 
-                val top = -data.bearing.y - bounds.top
-                val bottom = top + data.size.y
+                    val base = vertices.size
+                    val elementBase = elements.size
 
-                val base = i * 4
-                val elementBase = i * 6
+                    repeat(4) { vertices.add(Vertex(Vector2f(), Vector2f())) }
 
-                ++i
+                    vertices[base + 0].set(
+                        left, top,
+                        data.texture.left, data.texture.top,
+                    )
+                    vertices[base + 1].set(
+                        left, bottom,
+                        data.texture.left, data.texture.bottom,
+                    )
+                    vertices[base + 2].set(
+                        right, bottom,
+                        data.texture.right, data.texture.bottom,
+                    )
+                    vertices[base + 3].set(
+                        right, top,
+                        data.texture.right, data.texture.top,
+                    )
 
-                vertices[base + 0].set(
-                    left, top,
-                    data.texture.left, data.texture.top,
-                )
-                vertices[base + 1].set(
-                    left, bottom,
-                    data.texture.left, data.texture.bottom,
-                )
-                vertices[base + 2].set(
-                    right, bottom,
-                    data.texture.right, data.texture.bottom,
-                )
-                vertices[base + 3].set(
-                    right, top,
-                    data.texture.right, data.texture.top,
-                )
+                    repeat(6) { elements.add(0) }
 
-                elements[elementBase + 0] = base + 0
-                elements[elementBase + 1] = base + 1
-                elements[elementBase + 2] = base + 2
-                elements[elementBase + 3] = base + 2
-                elements[elementBase + 4] = base + 3
-                elements[elementBase + 5] = base + 0
+                    elements[elementBase + 0] = base + 0
+                    elements[elementBase + 1] = base + 1
+                    elements[elementBase + 2] = base + 2
+                    elements[elementBase + 3] = base + 2
+                    elements[elementBase + 4] = base + 3
+                    elements[elementBase + 5] = base + 0
 
-                offsetX += data.advance.x
+                    offsetX += data.advance.x
+                }
             }
 
             mesh = mesh(layout) {

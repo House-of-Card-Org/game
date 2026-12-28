@@ -38,7 +38,7 @@ class GamePlugin : Plugin {
     lateinit var cursorHover: Sprite
     lateinit var cursorScroll: Sprite
 
-    var cursor: Cursor = Cursor.NORMAL
+    var cursor = Cursor.NORMAL
 
     context(engine: Engine)
     override fun entry() {
@@ -59,11 +59,18 @@ class GamePlugin : Plugin {
 
         val locales = engine.resources<LocaleResource>()
             .map(LocaleResource::descriptor)
+            .associateBy(LocaleResource.Descriptor::id)
         val heroes = engine.resources<DataResource>()
             .map(DataResource::raw)
             .map { it.fromJson<MHero>() }
+            .associateBy(MHero::id)
 
-        val context = SceneContext().apply {
+        val locale = LocaleMap(locales.getValue("de-DE").values)
+
+        val context = SceneContext(
+            locale,
+            heroes,
+        ).apply {
             data = scene {
                 entry = entry()
                 newGame = newGame()

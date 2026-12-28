@@ -30,7 +30,7 @@ fun SceneBuilder.exit(
             this.width = UiDimension.Fill
             this.height = UiDimension.Auto
             this.maxWidth = UiDimension.Fixed(600.0f)
-            this.maxHeight = UiDimension.Fixed(400.0f)
+            this.maxHeight = UiDimension.Fixed(600.0f)
             this.align = UiAlign.CENTER
             this.justify = UiAlign.CENTER
         }
@@ -52,7 +52,7 @@ fun SceneBuilder.exit(
             entity {
                 component(::UiFlexLayout)
                 component(::UiText) {
-                    this.text = { "Exit to Menu" }
+                    this.text = { context.locale.menuExitTitle }
                     this.font = { context.titleFont }
                     this.scale = 2.0f
                 }
@@ -68,7 +68,7 @@ fun SceneBuilder.exit(
                 entity {
                     component(::UiFlexLayout)
                     component(::UiText) {
-                        this.text = { "Do you really want to exit? All unsaved progress will be lost FOREVER." }
+                        this.text = { context.locale.menuExitText }
                         this.font = { context.textFont }
                         this.scale = 1.0f
                     }
@@ -83,11 +83,19 @@ fun SceneBuilder.exit(
                 }
 
                 entity {
-                    button({ "Cancel" }, { context.textFont }, action = cancel)
+                    button(
+                        text = { context.locale.menuExitCancel },
+                        font = { context.textFont },
+                        action = cancel,
+                    )
                 }
 
                 entity {
-                    button({ "Confirm" }, { context.textFont }, action = confirm)
+                    button(
+                        text = { context.locale.menuExitConfirm },
+                        font = { context.textFont },
+                        action = confirm,
+                    )
                 }
             }
         }

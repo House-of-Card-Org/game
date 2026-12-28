@@ -5,8 +5,12 @@ import org.houseofcards.core.Sprite
 import org.houseofcards.core.ecs.EntityId
 import org.houseofcards.core.scene.SceneData
 import org.houseofcards.core.scene.SceneState
+import org.houseofcards.game.model.MHero
 
-class SceneContext {
+class SceneContext(
+    val locale: LocaleMap,
+    val heroes: Map<String, MHero>,
+) {
     lateinit var data: SceneData
     lateinit var state: SceneState
 

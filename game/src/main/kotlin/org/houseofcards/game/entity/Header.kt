@@ -31,7 +31,7 @@ fun SceneBuilder.EntityBuilder.header(
     }
 
     entity {
-        button({ "Back" }, textFont) {
+        button({ context.locale.menuBack }, textFont) {
             context.active(prev())
         }
     }

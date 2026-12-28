@@ -41,7 +41,10 @@ fun SceneBuilder.initialCards(): EntityId = entity {
         }
 
         entity {
-            button({ "Back" }, { context.textFont }) {
+            button(
+                text = { context.locale.menuBack },
+                font = { context.textFont },
+            ) {
                 context.state.enable(context.exit, true)
             }
         }
