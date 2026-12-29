@@ -8,7 +8,7 @@ import org.houseofcards.game.entity.header
 import org.joml.Vector4f
 
 context(context: SceneContext)
-fun SceneBuilder.settings(): EntityId = entity {
+fun SceneBuilder.menuSettings(): EntityId = entity {
     this.enable = false
 
     component(::UiRoot)
@@ -25,7 +25,7 @@ fun SceneBuilder.settings(): EntityId = entity {
 
     entity {
         header(
-            prev = { context.entry },
+            prev = { context.menuMain },
             label = { context.locale.menuSettingsTitle },
             titleFont = { context.titleFont },
             textFont = { context.textFont },

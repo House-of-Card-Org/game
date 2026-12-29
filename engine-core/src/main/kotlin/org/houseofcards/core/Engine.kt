@@ -342,6 +342,10 @@ class Engine(injectedPlugins: List<String>) : AutoCloseable, Runnable {
         layers[index].active = false
     }
 
+    fun disableAll() {
+        layers.forEach { it.active = false }
+    }
+
     override fun run() {
         onStart.forEach(this::apply)
 

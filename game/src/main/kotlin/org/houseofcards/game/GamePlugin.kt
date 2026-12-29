@@ -6,7 +6,6 @@ import org.houseofcards.core.*
 import org.houseofcards.core.gl.program
 import org.houseofcards.core.gl.shader
 import org.houseofcards.core.resource.*
-import org.houseofcards.core.scene.SceneState
 import org.houseofcards.core.scene.scene
 import org.houseofcards.game.model.MApplicationState
 import org.houseofcards.game.model.MHero
@@ -40,6 +39,11 @@ class GamePlugin : Plugin {
 
     var cursor = Cursor.NORMAL
 
+    var layerBackground: Int = -1
+    var layerCube: Int = -1
+    var layerMenu: Int = -1
+    var layerCursor: Int = -1
+
     context(engine: Engine)
     override fun entry() {
         SteamAPI.loadLibraries(SteamLibraryLoaderLwjgl3())
@@ -69,27 +73,18 @@ class GamePlugin : Plugin {
         val context = SceneContext(
             locale,
             heroes,
+            state,
         ).apply {
-            data = scene {
-                entry = entry()
-                newGame = newGame()
-                initialCards = initialCards()
-                settings = settings()
-                credits = credits()
-
-                exit = exit(
-                    {
-                        state.enable(exit, false)
-                    },
-                    {
-                        active(entry)
-                    },
-                )
+            sceneDataMenu = scene {
+                menuMain = menuMain()
+                menuNewGame = menuNewGame()
+                menuSettings = menuSettings()
+                menuCredits = menuCredits()
             }
 
-            state = SceneState()
+            sceneDataGame = scene {}
 
-            active(entry)
+            transitionMenu(menuMain)
         }
 
         var angleX = 0.0
@@ -116,7 +111,13 @@ class GamePlugin : Plugin {
                 val scrolling: Boolean
                 val interacting: Boolean
 
-                context(context.data, context.state) {
+                context(
+                    when {
+                        state.inGame -> context.sceneDataGame
+                        else -> context.sceneDataMenu
+                    },
+                    context.sceneState,
+                ) {
                     scrolling = Layout.scroll(location, delta)
                     interacting = Layout.interact(location, button, action)
                 }
@@ -163,6 +164,44 @@ class GamePlugin : Plugin {
 
             angleX += delta.toDouble(DurationUnit.SECONDS) * 0.23f
             angleY += delta.toDouble(DurationUnit.SECONDS) * 0.57f
+
+            context.doTransitions()
+
+            if (state.dirty) {
+                state.dirty = false
+
+                disableAll()
+
+                when {
+                    state.inGame -> {
+                        enable(layerBackground)
+                        enable(layerMenu)
+                        enable(layerCursor)
+
+                        context.apply {
+                            sceneDataGame = scene {
+                                menuDeck = menuDeck()
+                                menuArena = menuArena()
+                                menuPause = menuPause()
+                                menuExit = menuExit()
+                            }
+
+                            when {
+                                state.inRound -> transitionGame(menuArena)
+                                state.inRun -> transitionGame(menuDeck)
+                                else -> Unit
+                            }
+                        }
+                    }
+
+                    else -> {
+                        enable(layerBackground)
+                        enable(layerCube)
+                        enable(layerMenu)
+                        enable(layerCursor)
+                    }
+                }
+            }
         }
 
         engine.onStop {
@@ -180,14 +219,14 @@ class GamePlugin : Plugin {
             cursorScroll.close()
         }
 
-        engine.layer(true) {
+        layerBackground = engine.layer {
             glClearColor(0.05f, 0.05f, 0.05f, 1.0f)
             glClearDepthf(1.0f)
 
             glClear(GL_COLOR_BUFFER_BIT or GL_DEPTH_BUFFER_BIT)
         }
 
-        engine.layer(true) {
+        layerCube = engine.layer {
             glEnable(GL_BLEND)
             glEnable(GL_DEPTH_TEST)
             glEnable(GL_CULL_FACE)
@@ -229,13 +268,19 @@ class GamePlugin : Plugin {
             glDisable(GL_CULL_FACE)
         }
 
-        engine.layer(true) {
+        layerMenu = engine.layer {
             glEnable(GL_BLEND)
 
             glBlendEquation(GL_FUNC_ADD)
             glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA)
 
-            context(context.data, context.state) {
+            context(
+                when {
+                    state.inGame -> context.sceneDataGame
+                    else -> context.sceneDataMenu
+                },
+                context.sceneState,
+            ) {
                 Layout.layout()
                 Layout.draw()
             }
@@ -243,7 +288,7 @@ class GamePlugin : Plugin {
             glDisable(GL_BLEND)
         }
 
-        engine.layer(true) {
+        layerCursor = engine.layer {
             glEnable(GL_BLEND)
 
             glBlendEquation(GL_FUNC_ADD)

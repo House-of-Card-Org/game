@@ -9,9 +9,6 @@ import java.io.FileOutputStream
 class MApplicationState(
     @all:JsonProperty
     val meta: MMetaState = MMetaState(),
-
-    val run: MRunState? = null,
-    val round: MRoundState? = null,
 ) {
     companion object {
         fun load(): MApplicationState {
@@ -35,10 +32,16 @@ class MApplicationState(
         }
     }
 
+    var dirty: Boolean = true
+    var run: MRunState? = null
+    var round: MRoundState? = null
+
     val inRun: Boolean
         get() = run != null
     val inRound: Boolean
         get() = round != null
+    val inGame: Boolean
+        get() = run != null || round != null
 
     fun store() {
         store(this)

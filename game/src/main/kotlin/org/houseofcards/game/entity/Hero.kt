@@ -1,22 +1,55 @@
 package org.houseofcards.game.entity
 
 import org.houseofcards.core.Engine
-import org.houseofcards.core.Font
-import org.houseofcards.core.Sprite
-import org.houseofcards.core.ecs.EntityId
 import org.houseofcards.core.scene.SceneBuilder
 import org.houseofcards.core.ui.*
 import org.houseofcards.game.SceneContext
+import org.houseofcards.game.model.MCard
+import org.houseofcards.game.model.MRunState
 import org.joml.Vector4f
 
+fun selectCards(
+    cards: List<MCard>,
+    amount: Int,
+    buckets: Int = 5,
+): Set<String> {
+    val groups = cards.groupBy {
+        (it.level.coerceIn(0.0f, 1.0f) * buckets)
+            .toInt()
+            .coerceAtMost(buckets - 1)
+    }
+
+    val result = mutableSetOf<String>()
+
+    val shuffledGroups = groups.mapValues { (_, cards) -> cards.shuffled() }
+
+    var index = 0
+
+    while (result.size < amount) {
+        var found = false
+
+        for (bucket in 0 until buckets) {
+            val group = shuffledGroups[bucket].orEmpty()
+
+            if (index < group.size && result.size < amount) {
+                result.add(group[index].id)
+                found = true
+            }
+        }
+
+        if (!found)
+            break
+
+        index++
+    }
+
+    return result
+}
+
 context(context: SceneContext)
-fun SceneBuilder.EntityBuilder.hero(
-    next: UiValue<EntityId>,
-    text: String,
-    font: UiValue<Font>,
-    symbol: UiValue<Sprite?>,
-    poster: UiValue<Sprite?>,
-) {
+fun SceneBuilder.EntityBuilder.hero(id: String) {
+    val hero = context.heroes.single { it.id == id }
+
     component(::UiFlexLayout) {
         this.width = UiDimension.Fill
         this.height = UiDimension.Fill
@@ -28,9 +61,13 @@ fun SceneBuilder.EntityBuilder.hero(
     }
     val button = component(::UiButton) {
         this.action = {
-            println("select $text")
+            context.transitionGame(context.menuDeck)
 
-            context.active(next())
+            context.state.dirty = true
+            context.state.run = MRunState(hero.id).also {
+                it.player.stash += selectCards(hero.cards, 16)
+            }
+            context.state.round = null
         }
     }
 
@@ -44,7 +81,7 @@ fun SceneBuilder.EntityBuilder.hero(
         }
     }
     component(::UiSprite) {
-        this.sprite = poster
+        this.sprite = { hero.poster?.let(context.sprites::get) }
         this.frame = {
             val engine = contextOf<Engine>()
 
@@ -63,7 +100,7 @@ fun SceneBuilder.EntityBuilder.hero(
             this.height = UiDimension.Fill
         }
         component(::UiSprite) {
-            this.sprite = symbol
+            this.sprite = { hero.symbol?.let(context.sprites::get) }
             this.frame = {
                 val engine = contextOf<Engine>()
 
@@ -82,8 +119,8 @@ fun SceneBuilder.EntityBuilder.hero(
             this.maxWidth = UiDimension.Fixed(300.0f)
         }
         component(::UiText) {
-            this.text = { text }
-            this.font = font
+            this.text = { context.locale.label(hero.id) }
+            this.font = { context.titleFont }
             this.scale = 1.0f
         }
     }

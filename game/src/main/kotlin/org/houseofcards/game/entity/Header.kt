@@ -32,7 +32,7 @@ fun SceneBuilder.EntityBuilder.header(
 
     entity {
         button({ context.locale.menuBack }, textFont) {
-            context.active(prev())
+            context.transitionMenu(prev())
         }
     }
 }

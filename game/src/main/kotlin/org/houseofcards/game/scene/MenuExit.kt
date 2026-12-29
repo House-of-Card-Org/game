@@ -8,11 +8,10 @@ import org.houseofcards.game.SceneContext
 import org.joml.Vector4f
 
 context(context: SceneContext)
-fun SceneBuilder.exit(
-    cancel: UiValue<Unit>,
-    confirm: UiValue<Unit>,
-): EntityId = entity {
+fun SceneBuilder.menuExit(): EntityId = entity {
     this.enable = false
+
+    val self = id
 
     component(::UiRoot)
     component(::UiFlexLayout) {
@@ -86,7 +85,7 @@ fun SceneBuilder.exit(
                     button(
                         text = { context.locale.menuExitCancel },
                         font = { context.textFont },
-                        action = cancel,
+                        action = { context.sceneState.enable(self, false) },
                     )
                 }
 
@@ -94,7 +93,15 @@ fun SceneBuilder.exit(
                     button(
                         text = { context.locale.menuExitConfirm },
                         font = { context.textFont },
-                        action = confirm,
+                        action = {
+                            context.transitionMenu(context.menuMain)
+
+                            // TODO: save earned xp to meta progression
+
+                            context.state.dirty = true
+                            context.state.run = null
+                            context.state.round = null
+                        },
                     )
                 }
             }

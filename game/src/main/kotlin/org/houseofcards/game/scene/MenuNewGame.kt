@@ -9,7 +9,7 @@ import org.houseofcards.game.entity.hero
 import org.joml.Vector4f
 
 context(context: SceneContext)
-fun SceneBuilder.newGame(): EntityId = entity {
+fun SceneBuilder.menuNewGame(): EntityId = entity {
     this.enable = false
 
     component(::UiRoot)
@@ -26,7 +26,7 @@ fun SceneBuilder.newGame(): EntityId = entity {
 
     entity {
         header(
-            prev = { context.entry },
+            prev = { context.menuMain },
             label = { context.locale.menuNewGameTitle },
             titleFont = { context.titleFont },
             textFont = { context.textFont },
@@ -49,15 +49,7 @@ fun SceneBuilder.newGame(): EntityId = entity {
             }
 
             for (hero in context.heroes) {
-                entity {
-                    hero(
-                        next = { context.initialCards },
-                        text = context.locale.label(hero.id),
-                        font = { context.titleFont },
-                        symbol = { hero.symbol?.let(context.sprites::get) },
-                        poster = { hero.poster?.let(context.sprites::get) },
-                    )
-                }
+                entity { hero(hero.id) }
             }
         }
     }

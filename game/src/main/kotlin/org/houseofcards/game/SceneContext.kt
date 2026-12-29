@@ -5,35 +5,59 @@ import org.houseofcards.core.Sprite
 import org.houseofcards.core.ecs.EntityId
 import org.houseofcards.core.scene.SceneData
 import org.houseofcards.core.scene.SceneState
+import org.houseofcards.game.model.MApplicationState
 import org.houseofcards.game.model.MHero
 
 class SceneContext(
     val locale: LocaleMap,
     val heroes: List<MHero>,
+    val state: MApplicationState,
 ) {
-    lateinit var data: SceneData
-    lateinit var state: SceneState
+    val sceneState: SceneState = SceneState()
+
+    lateinit var sceneDataMenu: SceneData
+    lateinit var sceneDataGame: SceneData
 
     lateinit var titleFont: Font
     lateinit var textFont: Font
 
     lateinit var sprites: Map<String, Sprite>
 
-    var entry: EntityId = EntityId.NULL
-    var newGame: EntityId = EntityId.NULL
-    var initialCards: EntityId = EntityId.NULL
-    var settings: EntityId = EntityId.NULL
-    var credits: EntityId = EntityId.NULL
+    var menuMain: EntityId = EntityId.NULL
+    var menuNewGame: EntityId = EntityId.NULL
+    var menuSettings: EntityId = EntityId.NULL
+    var menuCredits: EntityId = EntityId.NULL
 
-    var exit: EntityId = EntityId.NULL
+    var menuDeck: EntityId = EntityId.NULL
+    var menuArena: EntityId = EntityId.NULL
+    var menuPause: EntityId = EntityId.NULL
+    var menuExit: EntityId = EntityId.NULL
 
-    var active: EntityId = EntityId.NULL
-        private set
+    private var active: EntityId = EntityId.NULL
+    private val transitions = mutableListOf<Pair<SceneData, EntityId>>()
 
-    fun active(value: EntityId) {
-        state.reset(data)
-        state.enable(active, false)
-        state.enable(value, true)
-        active = value
+    fun transitionMenu(entity: EntityId) {
+        transition(sceneDataMenu, entity)
+    }
+
+    fun transitionGame(entity: EntityId) {
+        transition(sceneDataGame, entity)
+    }
+
+    fun transition(
+        sceneData: SceneData,
+        entity: EntityId,
+    ) {
+        transitions += sceneData to entity
+    }
+
+    fun doTransitions() {
+        for ((sceneData, entity) in transitions) {
+            sceneState.reset(sceneData)
+            sceneState.enable(active, false)
+            sceneState.enable(entity, true)
+            active = entity
+        }
+        transitions.clear()
     }
 }

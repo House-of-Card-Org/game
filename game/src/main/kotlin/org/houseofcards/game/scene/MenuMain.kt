@@ -9,7 +9,7 @@ import org.houseofcards.game.SceneContext
 import org.joml.Vector4f
 
 context(context: SceneContext)
-fun SceneBuilder.entry(): EntityId = entity {
+fun SceneBuilder.menuMain(): EntityId = entity {
     this.enable = false
 
     component(::UiRoot)
@@ -51,7 +51,7 @@ fun SceneBuilder.entry(): EntityId = entity {
             text = { context.locale.menuMainNewGame },
             font = { context.textFont },
             layout = { this.width = UiDimension.Fixed(400.0f) },
-        ) { context.active(context.newGame) }
+        ) { context.transitionMenu(context.menuNewGame) }
     }
 
     entity {
@@ -59,7 +59,7 @@ fun SceneBuilder.entry(): EntityId = entity {
             text = { context.locale.menuMainSettings },
             font = { context.textFont },
             layout = { this.width = UiDimension.Fixed(400.0f) },
-        ) { context.active(context.settings) }
+        ) { context.transitionMenu(context.menuSettings) }
     }
 
     entity {
@@ -67,7 +67,7 @@ fun SceneBuilder.entry(): EntityId = entity {
             text = { context.locale.menuMainCredits },
             font = { context.textFont },
             layout = { this.width = UiDimension.Fixed(400.0f) },
-        ) { context.active(context.credits) }
+        ) { context.transitionMenu(context.menuCredits) }
     }
 
     entity {
